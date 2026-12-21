@@ -13,22 +13,66 @@
 5. CI를 통과하지 못한 PR은 병합하지 않습니다.
 6. 설계 엑셀은 S1이 관리하고, 바꿀 내용은 이슈로 요청합니다.
 
-## 2. 패키지 구조
+## 2. 패키지 구조와 계층 (MVC·JPA)
+
+도메인 패키지마다 Controller → Service → Repository 계층과 JPA 엔티티로 나눕니다. 서버는 REST API만 제공하므로 응답 DTO(JSON)가 View 역할을 합니다. 자세한 규칙과 예시 코드는 [협업 규약 3장](docs/마이크로톤_서버_협업규약.md)에 있습니다.
 
 ```
 com.microthon
-├── global/          공통 응답·오류·보안·설정 (global/ai는 S6)
-└── contest/         패키지 하나 = 도메인 하나, 소유자 한 명
-    ├── api/         ContestController
-    │   └── dto/     ContestCreateRequest, ContestDetailResponse
-    ├── service/     ContestService (쓰기), ContestQueryService (조회)
-    ├── domain/      Contest, ContestStatus, ContestRepository
-    ├── provided/    ContestReader, ContestSummary (다른 패키지에 공개)
-    ├── event/       ContestCanceledEvent (다른 패키지가 구독)
-    └── infra/       외부 API 클라이언트 (필요할 때만)
+├── global/            공통 코드 (global/ai는 S6)
+│   ├── config/        JpaConfig (JPA Auditing)
+│   ├── entity/        BaseTimeEntity, BaseCreatedTimeEntity
+│   ├── error/         ErrorCode, CommonErrorCode, BusinessException, GlobalExceptionHandler
+│   ├── page/          CursorPage, OffsetPage
+│   └── type/          Part, Round (여러 패키지가 함께 쓰는 Enum)
+└── contest/           패키지 하나 = 도메인 하나, 소유자 한 명
+    ├── controller/    ContestController, ContestManageController
+    ├── dto/request/   ContestCreateRequest (record + Bean Validation)
+    ├── dto/response/  ContestDetailResponse (record, from(엔티티))
+    ├── service/       ContestService, ContestQueryService, ContestReaderImpl, ContestFacadeImpl
+    ├── repository/    ContestRepository (JpaRepository)
+    ├── entity/        Contest, ContestPart, TemplateType
+    ├── exception/     ContestErrorCode
+    ├── provided/      ContestReader, ContestFacade, ContestSummary, ContestStatus (다른 패키지에 공개)
+    ├── event/         ContestCanceledEvent (다른 패키지가 구독)
+    └── infra/         외부 API 클라이언트 (필요할 때만)
 ```
 
 다른 패키지가 import할 수 있는 곳은 `provided`와 `event`뿐입니다.
+
+| 계층 | 쓸 수 있는 것 | 쓰면 안 되는 것 |
+|---|---|---|
+| controller | 자기 패키지 service, dto | repository, 엔티티 |
+| service | repository, entity, dto, exception, provided, event | controller |
+| repository | entity | controller, service, dto |
+| entity | 같은 패키지 entity, 자기 provided의 Enum, exception | controller, service, repository, dto |
+| dto | entity (변환할 때), provided의 Enum | controller, service, repository |
+| provided, event | 자기 provided, `global/type` | 나머지 계층 |
+
+**Controller**
+- 검증(`@Valid`), 서비스 메서드 하나 호출, 응답 DTO 반환만 합니다. 엔티티를 반환하지 않고 예외를 잡지 않습니다.
+- 상태 코드: 조회·변경 200, 생성 201, 본문 없음 204.
+
+**DTO**
+- 모두 `record`입니다. 요청은 Bean Validation과 `toEntity(...)`, 응답은 `static from(엔티티)`를 가집니다.
+- 엔티티는 DTO를 모르고, Mapper 클래스는 쓰지 않습니다.
+
+**Service**
+- 쓰기 `{대상}Service`는 `@Transactional`, 조회 `{대상}QueryService`는 `@Transactional(readOnly = true)`입니다.
+- 엔티티를 Controller에 넘기지 않습니다(`open-in-view: false`).
+- 조회한 엔티티는 메서드로 바꾸고 `save()`를 다시 부르지 않습니다(변경 감지). `save()`는 새 엔티티에만 씁니다.
+
+**Repository**
+- `JpaRepository<엔티티, Long>`을 상속하고 메서드 이름 쿼리, `@Query` JPQL 순서로 씁니다.
+- native query는 이유를 주석으로 남길 때만 씁니다.
+- 연관 엔티티를 쓰는 목록은 `@EntityGraph`나 `join fetch`로 N+1을 막습니다.
+
+**엔티티**
+- `@Entity`, `@Table(name)`, `@Getter`, `@NoArgsConstructor(access = PROTECTED)`를 붙입니다. `@Setter`·`@Data`는 쓰지 않습니다.
+- 생성은 `create(...)`, 변경은 `publish()`처럼 뜻이 드러나는 메서드로 합니다.
+- `@ManyToOne`·`@OneToOne`은 `fetch = LAZY`입니다. `@OneToMany`는 함께 저장되는 자식에만 쓰고, `@ManyToMany`는 쓰지 않습니다.
+- 연관관계는 같은 패키지 안에서만 겁니다. 다른 패키지 엔티티는 ID(`Long contestId`)로만 가집니다.
+- ERD에 `createdAt`·`updatedAt`이 다 있으면 `BaseTimeEntity`, `createdAt`만 있으면 `BaseCreatedTimeEntity`를 상속합니다.
 
 ## 3. 패키지 사이 호출
 
@@ -66,15 +110,17 @@ com.microthon
 
 ### 클래스
 
-클래스 이름은 패키지 이름으로 시작합니다(`ContestService` (O), `StatusService` (X)). 이름이 겹치면 Spring 빈 충돌로 앱이 시작되지 않으므로 `Validator`, `Mapper` 같은 일반 이름은 쓰지 않습니다.
+클래스 이름은 패키지 이름이나 그 패키지의 엔티티 이름으로 시작하고, 프로젝트 전체에서 하나뿐이어야 합니다(`ContestService`, `BookmarkRepository` (O), `StatusService` (X)). 이름이 겹치면 Spring 빈 충돌로 앱이 시작되지 않으므로 `Validator`, `Mapper` 같은 일반 이름은 쓰지 않습니다.
 
 | 대상 | 규칙 | 예 |
 |---|---|---|
 | 컨트롤러 | `{대상}Controller` | `ContestController` |
 | 서비스 | 쓰기 `{대상}Service`, 조회 `{대상}QueryService` | `TeamService`, `TeamQueryService` |
 | Repository | `{엔티티}Repository` | `TeamInvitationRepository` |
-| 공개 인터페이스 | `{패키지}Reader`, `{패키지}Facade` | `TeamReader`, `ApplicationFacade` |
-| Reader 반환값 | `{대상}Summary` (record) | `ContestSummary` |
+| 공개 인터페이스 | `{패키지}Reader`, `{패키지}Facade` (구현은 `~Impl`) | `TeamReader`, `TeamReaderImpl` |
+| Reader 반환값 / Facade 입력값 | `{대상}Summary` / `{대상}{동작}Command` (record) | `ContestSummary`, `ApplicationCancelCommand` |
+| 이벤트 구독 | `{패키지}EventListener` | `TeamEventListener` |
+| 집계 조회 결과 | `{대상}Row` (record, repository) | `ContributionStatRow` |
 | 요청 DTO | `{대상}{동작}Request` | `ContestCreateRequest` |
 | 응답 DTO | `{대상}{형태}Response` | `ContestDetailResponse` |
 | 이벤트 | `{대상}{과거분사}Event` | `ApplicationCanceledEvent` |
@@ -209,6 +255,7 @@ API 경로는 패키지가 아니라 화면 기준으로 정합니다. 컨트롤
 
 - **시간대**: JVM, DB 연결, JSON 모두 `Asia/Seoul`
 - **트랜잭션**: `@Transactional`은 service에만. 조회 서비스는 `readOnly = true`
+- **주입**: 생성자 주입만 (`@RequiredArgsConstructor` + `private final`), 필드 `@Autowired` 금지
 - **설정 키**: `microthon.{패키지}.{항목}` (예: `microthon.feedback.retry-count`)
 - **로그**: 이메일, 토큰, 비밀번호는 남기지 않음
 - **테스트**: 단위 테스트 `{대상}Test`, DB를 쓰는 테스트 `{대상}IntegrationTest`, 테스트 이름은 `@DisplayName`에 한국어로
@@ -234,7 +281,8 @@ API 경로는 패키지가 아니라 화면 기준으로 정합니다. 컨트롤
 | 코드 형식 | Spotless (google-java-format) | 들여쓰기·import 순서 차이 | 동작 (`build`에 포함) |
 | 이름 | Checkstyle | `userID` 같은 약어, `is`로 시작하는 boolean 필드, 패키지 이름, `*` import | 동작 (`build`에 포함) |
 | 엔티티와 테이블 | Flyway + Testcontainers MySQL + `ddl-auto: validate` | 필드와 컬럼의 이름·타입 불일치 | 동작 (Docker 필요) |
-| 구조 | ArchUnit | 다른 패키지 내부 사용, 아래에서 위로 쓰기 호출, 순환, 클래스 접미사 | 의존성만 있음, 테스트 작성 필요 |
+| 구조 | ArchUnit | 다른 패키지 내부 사용, 아래에서 위로 쓰기 호출·이벤트 구독, 계층 의존, 클래스 접미사, 같은 이름 클래스, service 밖 `@Transactional`, 필드 주입 | 의존성만 있음, 테스트 작성 필요 |
+| JPA 매핑 | ArchUnit | `@Table` 없는 엔티티, EAGER 연관관계, `@ManyToMany`, `ORDINAL` Enum, 엔티티 setter | 의존성만 있음, 테스트 작성 필요 |
 | 마이그레이션 버전 | 스크립트 | 같은 버전, main보다 이른 버전 | 만들 것 |
 | API 목록 | 카탈로그 테스트 (`api-catalog.csv`) | 엑셀 API 목록과 컨트롤러의 메서드·경로 차이 | 만들 것 |
 | 필드 이름 | 용어 사전 테스트 (`glossary.csv`) | 사전에 없는 엔티티 필드 이름 | 만들 것 |
