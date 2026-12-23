@@ -12,6 +12,7 @@ import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.FieldError;
+import org.springframework.validation.ObjectError;
 import org.springframework.validation.method.ParameterErrors;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
@@ -67,7 +68,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
       HttpStatusCode status,
       WebRequest request) {
     List<FieldMessage> fieldErrors =
-        exception.getBindingResult().getFieldErrors().stream()
+        exception.getBindingResult().getAllErrors().stream()
             .map(GlobalExceptionHandler::toFieldMessage)
             .toList();
     return toResponse(CommonErrorCode.INVALID_INPUT, fieldErrors);
@@ -88,7 +89,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         .getParameterValidationResults()
         .forEach(result -> {
           if (result instanceof ParameterErrors errors) {
-            errors.getFieldErrors().forEach(error -> fieldErrors.add(toFieldMessage(error)));
+            errors.getAllErrors().forEach(error -> fieldErrors.add(toFieldMessage(error)));
             return;
           }
           String name = result.getMethodParameter().getParameterName();
@@ -159,7 +160,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         .body(ErrorResponse.of(errorCode, fieldErrors));
   }
 
-  private static FieldMessage toFieldMessage(FieldError error) {
+  private static FieldMessage toFieldMessage(ObjectError objectError) {
+    // 클래스에 붙인 제약(시작일과 종료일 비교 등)은 항목 이름이 없음
+    if (!(objectError instanceof FieldError error)) {
+      return new FieldMessage("", objectError.getDefaultMessage());
+    }
     // 쿼리 값을 숫자나 Enum으로 바꾸지 못하면 기본 문구에 클래스 이름이 드러나므로 바꿔서 보냅니다
     return new FieldMessage(
         error.getField(), error.isBindingFailure() ? INVALID_VALUE : error.getDefaultMessage());

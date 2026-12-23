@@ -1,8 +1,6 @@
 spring:
   application:
     name: microthon
-  profiles:
-    default: local
   autoconfigure:
     exclude:
       # 로그인은 LoginTokenFilter가 처리하므로 스프링 기본 계정(user)을 만들지 않음

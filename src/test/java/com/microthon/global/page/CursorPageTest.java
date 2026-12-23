@@ -9,6 +9,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.util.Base64;
 import java.util.List;
+import java.util.Objects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -16,7 +17,11 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 class CursorPageTest {
 
-  record SampleCursor(Long id, LocalDateTime firstReadAt, String sortValue) {}
+  record SampleCursor(long id, LocalDateTime firstReadAt, String sortValue) {
+    SampleCursor {
+      Objects.requireNonNull(firstReadAt);
+    }
+  }
 
   @Test
   @DisplayName("하나 더 읽은 결과가 있으면 다음 커서를 만들고, 풀면 마지막 항목을 가리킨다")
@@ -58,7 +63,16 @@ class CursorPageTest {
 
   @ParameterizedTest
   @DisplayName("망가진 커서는 입력값 오류이다")
-  @ValueSource(strings = {"%%%", "null", "{}", "{\"id\":\"글자\"}", "[1"})
+  @ValueSource(
+      strings = {
+        "%%%",
+        "null",
+        "{}",
+        "[1",
+        "{\"id\":\"글자\",\"firstReadAt\":\"2027-01-05T09:00:00\",\"sortValue\":null}",
+        "{\"id\":null,\"firstReadAt\":\"2027-01-05T09:00:00\",\"sortValue\":null}",
+        "{\"id\":1,\"firstReadAt\":null,\"sortValue\":null}"
+      })
   void rejectsBrokenCursor(String json) {
     String cursor =
         json.equals("%%%")

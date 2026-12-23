@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component;
 /**
  * 개발용 로그인. 세션 쿠키 값이 {@code local-user-1}이면 1번 사용자로 봅니다. auth의 로그인이 완성되면 지웁니다.
  *
- * <p>프로필을 정하지 않고 띄우면 local이 되므로 프로필만으로는 켜지지 않게 했습니다. {@code ./gradlew bootRun}이 설정을 함께 켭니다.
+ * <p>실수로 켜지지 않도록 local 프로필과 설정이 모두 있어야 동작합니다. {@code ./gradlew bootRun}이 둘 다 켭니다.
  */
 @Component
 @Profile("local")

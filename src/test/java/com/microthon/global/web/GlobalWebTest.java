@@ -24,9 +24,17 @@ import com.microthon.global.type.Round;
 import com.microthon.global.validation.TextLength;
 import jakarta.servlet.RequestDispatcher;
 import jakarta.servlet.http.Cookie;
+import jakarta.validation.Constraint;
+import jakarta.validation.ConstraintValidator;
+import jakarta.validation.ConstraintValidatorContext;
+import jakarta.validation.Payload;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.NotBlank;
+import java.lang.annotation.ElementType;
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
+import java.lang.annotation.Target;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -204,6 +212,21 @@ class GlobalWebTest {
             jsonPath("$.fieldErrors[*].reason", containsInAnyOrder("1~5자로 입력해주세요", "제목을 입력해주세요")));
   }
 
+  @Test
+  @DisplayName("클래스에 붙인 제약은 항목 이름 없이 이유를 보낸다")
+  void returnsClassLevelError() throws Exception {
+    mockMvc
+        .perform(
+            post("/api/v1/test/periods")
+                .cookie(LOGIN)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"startDay\": 5, \"endDay\": 3}"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.fieldErrors", hasSize(1)))
+        .andExpect(jsonPath("$.fieldErrors[0].field").value(""))
+        .andExpect(jsonPath("$.fieldErrors[0].reason").value("종료일이 시작일보다 빨라요"));
+  }
+
   @ParameterizedTest
   @DisplayName("읽을 수 없는 본문은 400이고, 알 수 있으면 항목을 알려 준다")
   @CsvSource(
@@ -318,6 +341,27 @@ class GlobalWebTest {
     record Item(@NotBlank(message = "제목을 입력해주세요") String title) {}
   }
 
+  @ValidPeriod
+  record PeriodRequest(int startDay, int endDay) {}
+
+  @Target(ElementType.TYPE)
+  @Retention(RetentionPolicy.RUNTIME)
+  @Constraint(validatedBy = ValidPeriodValidator.class)
+  @interface ValidPeriod {
+    String message() default "종료일이 시작일보다 빨라요";
+
+    Class<?>[] groups() default {};
+
+    Class<? extends Payload>[] payload() default {};
+  }
+
+  static class ValidPeriodValidator implements ConstraintValidator<ValidPeriod, PeriodRequest> {
+    @Override
+    public boolean isValid(PeriodRequest request, ConstraintValidatorContext context) {
+      return request.startDay() <= request.endDay();
+    }
+  }
+
   @RestController
   static class SampleController {
 
@@ -330,6 +374,9 @@ class GlobalWebTest {
     SampleRequest body(@Valid @RequestBody SampleRequest request) {
       return request;
     }
+
+    @PostMapping("/api/v1/test/periods")
+    void period(@Valid @RequestBody PeriodRequest request) {}
 
     @PostMapping("/api/v1/test/actions")
     void action() {}

@@ -70,10 +70,13 @@ tasks.named('test') {
     useJUnitPlatform()
     systemProperty 'user.timezone', 'Asia/Seoul'
     systemProperty 'file.encoding', 'UTF-8'
+    systemProperty 'spring.profiles.default', 'local'
 }
 
-// 로컬 실행에서만 개발용 로그인(MICROTHON_SESSION=local-user-1 쿠키)을 켜고, HTTP에서도 쿠키를 받게 함
+// 로컬 실행에서만 local 프로필과 개발용 로그인(MICROTHON_SESSION=local-user-1 쿠키)을 켜고, HTTP에서도 쿠키를 받게 함.
+// application.yml에 기본 프로필을 두면 서버에서 프로필을 빠뜨렸을 때 가짜 구현이 켜지므로 여기에만 둠
 tasks.named('bootRun') {
+    systemProperty 'spring.profiles.default', 'local'
     systemProperty 'microthon.global.local-login-enabled', 'true'
     systemProperty 'microthon.global.cookie-secure', 'false'
 }
