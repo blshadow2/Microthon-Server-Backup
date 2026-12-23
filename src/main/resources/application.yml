@@ -42,6 +42,10 @@ spring:
         # 기본값 1이면 @Scheduled 하나가 길어질 때 나머지가 모두 멈춤
         size: 4
 
+server:
+  # 앞에 둔 프록시(로드밸런서, Nginx)가 알려 준 실제 IP와 https 여부를 씀. 내부망에서 온 헤더만 믿으므로 사용자가 IP를 속일 수 없음
+  forward-headers-strategy: native
+
 management:
   endpoints:
     web:

@@ -1,6 +1,8 @@
 package com.microthon.global.security;
 
+import com.microthon.global.config.GlobalProperties;
 import jakarta.servlet.DispatcherType;
+import java.time.Clock;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -32,6 +34,8 @@ public class SecurityConfig {
       HttpSecurity http,
       ObjectProvider<LoginUserResolver> loginUserResolvers,
       JsonMapper jsonMapper,
+      GlobalProperties properties,
+      Clock clock,
       Environment environment)
       throws Exception {
     SecurityErrorHandler errorHandler = new SecurityErrorHandler(jsonMapper);
@@ -52,6 +56,10 @@ public class SecurityConfig {
             exceptions.authenticationEntryPoint(errorHandler).accessDeniedHandler(errorHandler))
         .addFilterBefore(
             new LoginTokenFilter(loginUserResolvers), UsernamePasswordAuthenticationFilter.class)
+        // 사용자별로 세야 하므로 로그인을 확인한 뒤에 둠
+        .addFilterAfter(
+            new RequestLimitFilter(properties.requestLimitPerMinute(), clock, errorHandler),
+            LoginTokenFilter.class)
         .authorizeHttpRequests(requests -> {
           requests.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll();
           requests

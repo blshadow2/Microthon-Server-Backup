@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class LoginCookieTest {
 
   private final LoginCookie loginCookie =
-      new LoginCookie(new GlobalProperties(List.of(), true, false));
+      new LoginCookie(new GlobalProperties(List.of(), true, false, 60));
 
   @Test
   @DisplayName("스크립트가 읽을 수 없고 HTTPS와 같은 사이트에서만 보내는 쿠키를 만든다")

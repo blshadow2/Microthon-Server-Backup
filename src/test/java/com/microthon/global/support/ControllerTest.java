@@ -23,7 +23,12 @@ import org.springframework.core.annotation.AliasFor;
  */
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)
-@WebMvcTest(properties = "microthon.global.local-login-enabled=true")
+@WebMvcTest(
+    properties = {
+      "microthon.global.local-login-enabled=true",
+      // 테스트 여러 개가 같은 사용자로 요청하므로 요청 제한에 걸리지 않게 함
+      "microthon.global.request-limit-per-minute=100000"
+    })
 @Import({
   TimeConfig.class,
   WebConfig.class,

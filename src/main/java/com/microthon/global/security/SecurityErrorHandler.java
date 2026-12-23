@@ -34,7 +34,7 @@ class SecurityErrorHandler implements AuthenticationEntryPoint, AccessDeniedHand
     write(response, CommonErrorCode.FORBIDDEN);
   }
 
-  private void write(HttpServletResponse response, CommonErrorCode errorCode) throws IOException {
+  void write(HttpServletResponse response, CommonErrorCode errorCode) throws IOException {
     response.setStatus(errorCode.getStatus().value());
     response.setContentType(MediaType.APPLICATION_JSON_VALUE);
     response.setCharacterEncoding(StandardCharsets.UTF_8);
