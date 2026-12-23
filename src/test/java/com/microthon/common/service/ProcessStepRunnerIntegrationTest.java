@@ -38,7 +38,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
-/** 실제 MySQL로 예약과 실행을 확인합니다. 30초마다 도는 검사는 멈추고 테스트가 직접 부릅니다. */
+/** 예약과 실행 테스트 (MySQL 사용) */
 @Import({TestcontainersConfiguration.class, ProcessStepRunnerIntegrationTest.TestConfig.class})
 @SpringBootTest(properties = "microthon.common.process-check-interval=1h")
 @Testcontainers(disabledWithoutDocker = true)
@@ -64,7 +64,7 @@ class ProcessStepRunnerIntegrationTest {
     clock.moveTo(BASE_AT.minusDays(3));
   }
 
-  // ---------------------------------------------------------------- 순서와 재실행
+  // 순서와 재실행
 
   @Test
   @DisplayName("시각이 되기 전에는 실행하지 않고, 되면 단계 번호 순서대로 한 번씩 실행한다")
@@ -118,6 +118,23 @@ class ProcessStepRunnerIntegrationTest {
   }
 
   @Test
+  @DisplayName("예외가 아닌 심각한 오류도 실패로 기록하고 재시도한다")
+  void recordsError() {
+    scheduler.schedule(ProcessType.MID_DEADLINE, CONTEST_ID, Round.MID1, BASE_AT);
+    recorder.onCall(name -> {
+      throw new OutOfMemoryError("메모리 부족");
+    });
+    clock.moveTo(BASE_AT);
+    run();
+    assertThat(statuses()).containsExactly(StepStatus.FAILED);
+
+    recorder.reset();
+    clock.moveTo(BASE_AT.plusMinutes(5));
+    run();
+    assertThat(statuses()).containsExactly(StepStatus.DONE);
+  }
+
+  @Test
   @DisplayName("3번 재시도해도 실패하면 한 번만 알리고 멈추며, 사람이 다시 실행할 수 있다")
   void stopsAfterRetries() {
     scheduler.schedule(ProcessType.SUBMIT_DEADLINE, CONTEST_ID, null, BASE_AT);
@@ -163,7 +180,7 @@ class ProcessStepRunnerIntegrationTest {
     assertThat(statuses()).containsExactly(StepStatus.FAILED, StepStatus.PENDING);
   }
 
-  // ---------------------------------------------------------------- 중복 실행과 멈춘 단계
+  // 중복 실행과 멈춘 단계
 
   @Test
   @DisplayName("동시에 시작해도 한 곳만 성공한다")
@@ -224,7 +241,7 @@ class ProcessStepRunnerIntegrationTest {
     assertThat(recorder.exhausted).containsExactly("mid-1");
   }
 
-  // ---------------------------------------------------------------- 등록, 변경, 취소
+  // 등록, 변경, 취소
 
   @Test
   @DisplayName("두 번 등록해도 하나만 남고, 회차가 없어도 DB가 중복을 막는다")
@@ -318,7 +335,7 @@ class ProcessStepRunnerIntegrationTest {
     assertThat(statuses()).containsExactly(StepStatus.CANCELED);
   }
 
-  // ---------------------------------------------------------------- 마감 전 알림
+  // 마감 전 알림
 
   @Test
   @DisplayName("마감 전 알림은 정한 만큼 먼저, 서로 기다리지 않고 실행한다")

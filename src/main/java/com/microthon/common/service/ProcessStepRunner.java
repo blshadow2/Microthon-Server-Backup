@@ -21,17 +21,13 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
-/**
- * 시각이 지난 단계를 찾아 순서대로 실행합니다.
- *
- * <p>예약을 메모리에 두지 않고 30초마다 DB에서 찾습니다. 그래서 서버가 꺼져 있던 동안 지난 단계도 다시 켜면 바로 실행됩니다.
- */
+/** 시각이 지난 단계를 30초마다 찾아 순서대로 실행 */
 @Slf4j
 @Component
 @RequiredArgsConstructor
 public class ProcessStepRunner {
 
-  /** 여러 대회의 마감이 겹치거나 한 대회의 처리가 길어져도 다른 대회가 기다리지 않게 합니다. */
+  /** 동시에 처리할 묶음 수 */
   private static final int THREAD_COUNT = 4;
 
   private static final int SHUTDOWN_SECONDS = 30;
@@ -43,7 +39,7 @@ public class ProcessStepRunner {
       Executors.newFixedThreadPool(
           THREAD_COUNT, Thread.ofPlatform().name("process-step-", 1).factory());
 
-  /** 이 서버가 처리하고 있는 묶음. 오래 걸리는 묶음이 대기열에 거듭 쌓이지 않게 합니다. */
+  /** 처리 중인 묶음. 같은 묶음이 대기열에 쌓이는 것을 막음 */
   private final Set<ProcessGroupRow> runningGroups = ConcurrentHashMap.newKeySet();
 
   @Scheduled(
@@ -53,7 +49,7 @@ public class ProcessStepRunner {
     runDueGroups();
   }
 
-  /** 실행할 묶음을 모두 맡기고, 전부 끝나면 완료되는 결과를 돌려줍니다. */
+  /** 실행할 묶음을 모두 실행 */
   CompletableFuture<Void> runDueGroups() {
     return CompletableFuture.allOf(
         processStepService.searchRunnableGroups().stream()
@@ -85,7 +81,7 @@ public class ProcessStepRunner {
           }
         }
       }
-    } catch (RuntimeException e) {
+    } catch (Throwable e) {
       log.error("처리 단계를 실행하지 못했습니다: {}", group, e);
     } finally {
       runningGroups.remove(group);
@@ -101,7 +97,7 @@ public class ProcessStepRunner {
   }
 
   /**
-   * @return 이 단계가 끝나 다음 단계를 실행해도 되는지
+   * @return 다음 단계로 넘어가도 되는지
    */
   private boolean run(ProcessStep step, ProcessStepHandler handler) {
     ProcessStepContext context = toContext(step, handler);
@@ -115,7 +111,8 @@ public class ProcessStepRunner {
     }
     try {
       handler.handle(context);
-    } catch (Exception e) {
+    } catch (Throwable e) {
+      // Error도 실패로 기록
       log.error(
           "처리 단계 실패: {} {}번 {} ({}번째 시도)",
           step.getProcessType(),
