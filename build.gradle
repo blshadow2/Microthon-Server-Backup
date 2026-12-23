@@ -72,6 +72,12 @@ tasks.named('test') {
     systemProperty 'file.encoding', 'UTF-8'
 }
 
+// 로컬 실행에서만 개발용 로그인(MICROTHON_SESSION=local-user-1 쿠키)을 켜고, HTTP에서도 쿠키를 받게 함
+tasks.named('bootRun') {
+    systemProperty 'microthon.global.local-login-enabled', 'true'
+    systemProperty 'microthon.global.cookie-secure', 'false'
+}
+
 // 코드 형식: ./gradlew spotlessApply 로 고치고, check 단계에서 검사
 spotless {
     java {
