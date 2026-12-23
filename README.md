@@ -188,6 +188,8 @@ boolean 필드를 `isAgreed`로 지으면 JSON 키가 `agreed`로 바뀌어 필�
 
 ### 마이그레이션 (Flyway)
 
+파일을 만드는 방법과 오류 해결은 [Flyway 사용법](docs/Flyway_사용법.md)에 있습니다.
+
 - 파일 이름: `V{yyyyMMddHHmm}__{패키지}_{내용}.sql` (예: `V202701051030__contest_add_notice.sql`). `V1`, `V2` 순번은 쓰지 않습니다.
 - 자기 패키지의 테이블만 바꿉니다.
 - main에 병합된 파일은 고치지 않고, 고칠 내용은 새 파일로 올립니다.
