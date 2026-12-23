@@ -3,13 +3,11 @@
 - 표기: `||--o{` 1 : N (부모 필수) · `|o--o{` 1 : N (FK가 NULL 허용) · `||--o|` 1 : 1 · 관계 이름은 FK 속성
 - 속성 설명의 `NULL` = 비어 있을 수 있음, `게시 시 필수` = 작성 중에는 비어 있어도 되고 게시할 때 필수
 - 팀원은 별도 엔티티 없이 `Application`(신청 상태 = 팀 소속, teamId)으로 표현
-- [확장] = 참여 기록·디자인 지표·루브릭 채점 (integration·analysis·scoring). 기능정의서의 'AI 채점 보류' 정책 변경 필요
 - 원본: Micriothon 기능정의서.xlsx / 속성 상세·규칙은 `마이크로톤_기능별_구현계획.xlsx` 참고 (예상안, 서버 파트 확정 필요)
 
 ## 목차
 
 - [전체 관계도](#전체-관계도)
-- [확장 한눈에 보기 (연동·분석·채점)](#확장-한눈에-보기-연동분석채점)
 - [auth · 인증](#auth--인증)
 - [user · 사용자](#user--사용자)
 - [contest · 대회](#contest--대회)
@@ -17,16 +15,13 @@
 - [team · 팀·매칭](#team--팀매칭)
 - [submission · 결과물 제출](#submission--결과물-제출)
 - [feedback · AI 피드백·리포트](#feedback--ai-피드백리포트)
-- [integration · 외부 연동](#integration--외부-연동)
-- [analysis · 산출물 분석](#analysis--산출물-분석)
-- [scoring · 루브릭 채점](#scoring--루브릭-채점)
 - [judging · 심사·결과](#judging--심사결과)
 - [notification · 알림](#notification--알림)
 - [common · 공통](#common--공통)
 
 ## 전체 관계도
 
-엔티티 53개, FK 관계 84개. 키(PK·FK) 속성만 표시. User를 가리키는 FK 24개 중 선은 핵심 4개(Contest.hostId, Application.userId, Team.leaderId, HostProfile.userId)만 그리고 나머지는 FK 속성으로 표시. 모든 관계선은 패키지별 ERD에 있음
+엔티티 38개, FK 관계 58개. 키(PK·FK) 속성만 표시. User를 가리키는 FK 20개 중 선은 핵심 4개(Contest.hostId, Application.userId, Team.leaderId, HostProfile.userId)만 그리고 나머지는 FK 속성으로 표시. 모든 관계선은 패키지별 ERD에 있음
 
 ```mermaid
 %%{init: {"er": {"layoutDirection": "LR"}}}%%
@@ -141,7 +136,6 @@ erDiagram
         BIGINT id PK
         BIGINT contestId FK
         BIGINT teamId FK, UK
-        BIGINT scoreRunId FK
     }
     FeedbackPart {
         BIGINT id PK
@@ -164,73 +158,6 @@ erDiagram
         BIGINT id PK
         BIGINT userId FK, UK
         BIGINT contestId FK
-    }
-    AccountLink {
-        BIGINT id PK
-        BIGINT userId FK, UK
-    }
-    RepoInstallation {
-        BIGINT id PK
-        BIGINT teamId FK, UK
-        BIGINT installedByUserId FK
-    }
-    PushEvent {
-        BIGINT id PK
-        BIGINT repoInstallationId FK
-    }
-    ArtifactSnapshot {
-        BIGINT id PK
-        BIGINT contestId FK
-        BIGINT teamId FK, UK
-        BIGINT submissionLinkId FK
-    }
-    ContributionStat {
-        BIGINT id PK
-        BIGINT snapshotId FK, UK
-        BIGINT userId FK
-    }
-    ArtifactMetric {
-        BIGINT id PK
-        BIGINT snapshotId FK, UK
-    }
-    RubricTemplate {
-        BIGINT id PK
-    }
-    Rubric {
-        BIGINT id PK
-        BIGINT contestId FK, UK
-    }
-    RubricCheckpoint {
-        BIGINT id PK
-        BIGINT rubricId FK
-        BIGINT criterionId FK, UK
-        BIGINT templateId FK
-    }
-    RubricLevel {
-        BIGINT id PK
-        BIGINT rubricId FK
-        BIGINT criterionId FK, UK
-    }
-    ScoreRun {
-        BIGINT id PK
-        BIGINT contestId FK
-        BIGINT teamId FK
-        BIGINT rubricId FK
-    }
-    ScoreItem {
-        BIGINT id PK
-        BIGINT scoreRunId FK, UK
-        BIGINT criterionId FK
-    }
-    ScoreReview {
-        BIGINT id PK
-        BIGINT scoreItemId FK
-        BIGINT reviewerId FK
-    }
-    ScoreCalibration {
-        BIGINT id PK
-        BIGINT contestId FK, UK
-        BIGINT criterionId FK
     }
     JudgeScore {
         BIGINT id PK
@@ -268,9 +195,6 @@ erDiagram
         BIGINT id PK
         BIGINT contestId FK
     }
-    BannedWord {
-        BIGINT id PK
-    }
     User ||--o| HostProfile : "userId"
     User ||--o{ Contest : "hostId"
     User ||--o{ Application : "userId"
@@ -290,20 +214,12 @@ erDiagram
     Contest ||--o| AiUsage : "contestId"
     Contest ||--o{ Rating : "contestId"
     Contest ||--o{ FeedbackView : "contestId"
-    Contest ||--o{ ArtifactSnapshot : "contestId"
-    Contest ||--o| Rubric : "contestId"
-    Contest ||--o{ ScoreRun : "contestId"
-    Contest ||--o{ ScoreCalibration : "contestId"
     Contest ||--o{ JudgeScore : "contestId"
     Contest ||--o{ ReportReview : "contestId"
     Contest ||--o{ AwardCategory : "contestId"
     Contest ||--o| AwardResult : "contestId"
     Contest |o--o{ EmailLog : "contestId"
     Contest ||--o{ ProcessStep : "contestId"
-    EvaluationCriterion ||--o{ RubricCheckpoint : "criterionId"
-    EvaluationCriterion ||--o{ RubricLevel : "criterionId"
-    EvaluationCriterion ||--o{ ScoreItem : "criterionId"
-    EvaluationCriterion ||--o{ ScoreCalibration : "criterionId"
     EvaluationCriterion ||--o{ JudgeScoreItem : "criterionId"
     Team |o--o{ Application : "teamId"
     Team ||--o{ TeamInvitation : "teamId"
@@ -311,151 +227,16 @@ erDiagram
     Team ||--o{ TeamDeparture : "teamId"
     Team ||--o{ Submission : "teamId"
     Team ||--o{ Feedback : "teamId"
-    Team ||--o{ RepoInstallation : "teamId"
-    Team ||--o{ ArtifactSnapshot : "teamId"
-    Team ||--o{ ScoreRun : "teamId"
     Team ||--o| JudgeScore : "teamId"
     Team ||--o| ReportReview : "teamId"
     Team ||--o{ AwardTeam : "teamId"
     Submission ||--o{ SubmissionLink : "submissionId"
     Submission ||--o{ SubmissionHistory : "submissionId"
     SubmissionLink ||--o{ LinkReadResult : "submissionLinkId"
-    SubmissionLink ||--o{ ArtifactSnapshot : "submissionLinkId"
     Feedback ||--o{ FeedbackPart : "feedbackId"
     Feedback ||--o{ LinkReadResult : "feedbackId"
-    RepoInstallation ||--o{ PushEvent : "repoInstallationId"
-    ArtifactSnapshot ||--o{ ContributionStat : "snapshotId"
-    ArtifactSnapshot ||--o{ ArtifactMetric : "snapshotId"
-    RubricTemplate |o--o{ RubricCheckpoint : "templateId"
-    Rubric ||--o{ RubricCheckpoint : "rubricId"
-    Rubric ||--o{ RubricLevel : "rubricId"
-    Rubric ||--o{ ScoreRun : "rubricId"
-    ScoreRun |o--o{ Feedback : "scoreRunId"
-    ScoreRun ||--o{ ScoreItem : "scoreRunId"
-    ScoreItem ||--o{ ScoreReview : "scoreItemId"
     JudgeScore ||--o{ JudgeScoreItem : "judgeScoreId"
     AwardCategory ||--o{ AwardTeam : "awardCategoryId"
-```
-
-## 확장 한눈에 보기 (연동·분석·채점)
-
-새로 추가한 integration·analysis·scoring 패키지와 기존 엔티티의 연결. 기존 엔티티는 PK만 표시
-
-```mermaid
-%%{init: {"er": {"layoutDirection": "LR"}}}%%
-erDiagram
-    AccountLink {
-        BIGINT id PK
-        BIGINT userId FK, UK
-    }
-    RepoInstallation {
-        BIGINT id PK
-        BIGINT teamId FK, UK
-        BIGINT installedByUserId FK
-    }
-    PushEvent {
-        BIGINT id PK
-        BIGINT repoInstallationId FK
-    }
-    ArtifactSnapshot {
-        BIGINT id PK
-        BIGINT contestId FK
-        BIGINT teamId FK, UK
-        BIGINT submissionLinkId FK
-    }
-    ContributionStat {
-        BIGINT id PK
-        BIGINT snapshotId FK, UK
-        BIGINT userId FK
-    }
-    ArtifactMetric {
-        BIGINT id PK
-        BIGINT snapshotId FK, UK
-    }
-    RubricTemplate {
-        BIGINT id PK
-    }
-    Rubric {
-        BIGINT id PK
-        BIGINT contestId FK, UK
-    }
-    RubricCheckpoint {
-        BIGINT id PK
-        BIGINT rubricId FK
-        BIGINT criterionId FK, UK
-        BIGINT templateId FK
-    }
-    RubricLevel {
-        BIGINT id PK
-        BIGINT rubricId FK
-        BIGINT criterionId FK, UK
-    }
-    ScoreRun {
-        BIGINT id PK
-        BIGINT contestId FK
-        BIGINT teamId FK
-        BIGINT rubricId FK
-    }
-    ScoreItem {
-        BIGINT id PK
-        BIGINT scoreRunId FK, UK
-        BIGINT criterionId FK
-    }
-    ScoreReview {
-        BIGINT id PK
-        BIGINT scoreItemId FK
-        BIGINT reviewerId FK
-    }
-    ScoreCalibration {
-        BIGINT id PK
-        BIGINT contestId FK, UK
-        BIGINT criterionId FK
-    }
-    User {
-        BIGINT id PK "사용자 (user 패키지)"
-    }
-    Contest {
-        BIGINT id PK "대회 (contest 패키지)"
-    }
-    EvaluationCriterion {
-        BIGINT id PK "평가 기준 (contest 패키지)"
-    }
-    Team {
-        BIGINT id PK "팀 (team 패키지)"
-    }
-    SubmissionLink {
-        BIGINT id PK "제출 링크 (submission 패키지)"
-    }
-    User ||--o{ AccountLink : "userId"
-    User |o--o{ RepoInstallation : "installedByUserId"
-    User |o--o{ ContributionStat : "userId"
-    User ||--o{ ScoreReview : "reviewerId"
-    Contest ||--o{ ArtifactSnapshot : "contestId"
-    Contest ||--o| Rubric : "contestId"
-    Contest ||--o{ ScoreRun : "contestId"
-    Contest ||--o{ ScoreCalibration : "contestId"
-    EvaluationCriterion ||--o{ RubricCheckpoint : "criterionId"
-    EvaluationCriterion ||--o{ RubricLevel : "criterionId"
-    EvaluationCriterion ||--o{ ScoreItem : "criterionId"
-    EvaluationCriterion ||--o{ ScoreCalibration : "criterionId"
-    Team ||--o{ RepoInstallation : "teamId"
-    Team ||--o{ ArtifactSnapshot : "teamId"
-    Team ||--o{ ScoreRun : "teamId"
-    SubmissionLink ||--o{ ArtifactSnapshot : "submissionLinkId"
-    RepoInstallation ||--o{ PushEvent : "repoInstallationId"
-    ArtifactSnapshot ||--o{ ContributionStat : "snapshotId"
-    ArtifactSnapshot ||--o{ ArtifactMetric : "snapshotId"
-    RubricTemplate |o--o{ RubricCheckpoint : "templateId"
-    Rubric ||--o{ RubricCheckpoint : "rubricId"
-    Rubric ||--o{ RubricLevel : "rubricId"
-    Rubric ||--o{ ScoreRun : "rubricId"
-    ScoreRun ||--o{ ScoreItem : "scoreRunId"
-    ScoreItem ||--o{ ScoreReview : "scoreItemId"
-    Feedback {
-        BIGINT id PK "피드백·리포트 (feedback 패키지)"
-        BIGINT scoreRunId FK "채점 실행 · NULL"
-    }
-    ScoreRun |o--o{ Feedback : "scoreRunId"
 ```
 
 ## auth · 인증
@@ -496,7 +277,7 @@ erDiagram
     LoginSession {
         BIGINT id PK "ID"
         BIGINT userId FK "사용자"
-        VARCHAR(64) tokenHash UK "세션·토큰 해시"
+        VARCHAR(64) tokenHash UK "세션 토큰 해시"
         BOOLEAN keepLoggedIn "로그인 유지"
         DATETIME lastAccessedAt "마지막 접속 시각"
         DATETIME expiresAt "만료 시각"
@@ -605,8 +386,6 @@ erDiagram
         ENUM(ContestCancelType) cancelType "취소 유형 · NULL"
         VARCHAR(200) cancelReason "취소 사유 · NULL"
         DATETIME canceledAt "취소 시각 · NULL"
-        BOOLEAN aiScoringEnabled "AI 채점 사용"
-        ENUM(ScoreVisibility) scoreVisibility "점수 공개 범위"
         DATETIME createdAt "생성 시각"
         DATETIME updatedAt "수정 시각"
     }
@@ -831,7 +610,7 @@ erDiagram
 
 ## feedback · AI 피드백·리포트
 
-중간 피드백, 최종 리포트, 링크 내용 읽기, AI 생성·재시도·사용량, 별점, 열람 기록. 이 패키지가 참조하는 다른 패키지 엔티티는 PK만 표시
+중간 피드백, 최종 리포트, 링크 읽기 결과 기록, AI 생성·재시도·사용량, 별점, 열람 기록. 이 패키지가 참조하는 다른 패키지 엔티티는 PK만 표시
 
 ```mermaid
 erDiagram
@@ -842,7 +621,6 @@ erDiagram
         ENUM(Round) round "회차"
         ENUM(FeedbackStatus) status "생성 상태"
         JSON resultJson "최종 리포트 원본 · NULL"
-        BIGINT scoreRunId FK "채점 실행 · NULL"
         VARCHAR(50) model "AI 모델 이름·버전 · NULL"
         INT attemptCount "시도 횟수"
         DATETIME requestedAt "생성 요청 시각"
@@ -897,9 +675,6 @@ erDiagram
     SubmissionLink {
         BIGINT id PK "제출 링크 (submission 패키지)"
     }
-    ScoreRun {
-        BIGINT id PK "채점 실행 (scoring 패키지)"
-    }
     User ||--o{ Rating : "userId"
     User ||--o{ FeedbackView : "userId"
     Contest ||--o{ Feedback : "contestId"
@@ -910,249 +685,6 @@ erDiagram
     SubmissionLink ||--o{ LinkReadResult : "submissionLinkId"
     Feedback ||--o{ FeedbackPart : "feedbackId"
     Feedback ||--o{ LinkReadResult : "feedbackId"
-    ScoreRun |o--o{ Feedback : "scoreRunId"
-```
-
-## integration · 외부 연동
-
-[확장] GitHub·Figma 계정 연결(OAuth), GitHub App 저장소 연동, push 웹훅 수신. 이 패키지가 참조하는 다른 패키지 엔티티는 PK만 표시
-
-```mermaid
-erDiagram
-    AccountLink {
-        BIGINT id PK "ID"
-        BIGINT userId FK, UK "사용자"
-        ENUM(Provider) provider "서비스"
-        VARCHAR(64) externalId UK "외부 사용자 ID"
-        VARCHAR(100) login "외부 로그인 이름"
-        VARCHAR(2000) accessTokenEnc "액세스 토큰(암호화) · NULL"
-        VARCHAR(2000) refreshTokenEnc "갱신 토큰(암호화) · NULL"
-        DATETIME tokenExpiresAt "토큰 만료 시각 · NULL"
-        ENUM(AccountLinkStatus) status "상태"
-        DATETIME linkedAt "연결 시각"
-        DATETIME updatedAt "수정 시각"
-    }
-    RepoInstallation {
-        BIGINT id PK "ID"
-        BIGINT teamId FK, UK "팀"
-        BIGINT installationId "App 설치 ID"
-        BIGINT repoId "저장소 ID"
-        VARCHAR(200) repoFullName "저장소 이름"
-        ENUM(InstallationStatus) status "상태"
-        BIGINT installedByUserId FK "등록한 사람 · NULL"
-        DATETIME installedAt "등록 시각"
-        DATETIME removedAt "해제 시각 · NULL"
-    }
-    PushEvent {
-        BIGINT id PK "ID"
-        BIGINT repoInstallationId FK "저장소 연동"
-        VARCHAR(64) deliveryId UK "웹훅 전달 ID"
-        VARCHAR(255) ref "브랜치"
-        CHAR(40) beforeSha "이전 커밋"
-        CHAR(40) afterSha "이후 커밋"
-        VARCHAR(100) pusherLogin "push한 계정"
-        INT commitCount "커밋 수"
-        BOOLEAN forced "강제 push"
-        DATETIME receivedAt "받은 시각"
-    }
-    User {
-        BIGINT id PK "사용자 (user 패키지)"
-    }
-    Team {
-        BIGINT id PK "팀 (team 패키지)"
-    }
-    User ||--o{ AccountLink : "userId"
-    User |o--o{ RepoInstallation : "installedByUserId"
-    Team ||--o{ RepoInstallation : "teamId"
-    RepoInstallation ||--o{ PushEvent : "repoInstallationId"
-```
-
-## analysis · 산출물 분석
-
-[확장] 회차 마감 스냅샷, 팀원별 참여 기록, 코드·디자인 규칙 지표. 이 패키지가 참조하는 다른 패키지 엔티티는 PK만 표시
-
-```mermaid
-erDiagram
-    ArtifactSnapshot {
-        BIGINT id PK "ID"
-        BIGINT contestId FK "대회"
-        BIGINT teamId FK, UK "팀"
-        ENUM(Round) round "회차"
-        BIGINT submissionLinkId FK "제출 링크"
-        ENUM(SnapshotSourceType) sourceType "자료 종류"
-        VARCHAR(200) sourceRef "자료 식별자"
-        VARCHAR(100) versionRef "버전 · NULL"
-        ENUM(SnapshotStatus) status "수집 상태"
-        VARCHAR(500) storagePath "보관 위치 · NULL"
-        INT contentSize "분량 · NULL"
-        DATETIME capturedAt "수집 시각 · NULL"
-    }
-    ContributionStat {
-        BIGINT id PK "ID"
-        BIGINT snapshotId FK, UK "스냅샷"
-        BIGINT userId FK "사용자 · NULL"
-        VARCHAR(100) externalLogin "외부 계정"
-        DATETIME periodStartAt "집계 시작"
-        DATETIME periodEndAt "집계 끝"
-        INT commitCount "커밋 수"
-        INT additions "추가 줄 수"
-        INT deletions "삭제 줄 수"
-        INT activeDays "활동한 날 수"
-        INT prCount "PR 수"
-        INT reviewCount "리뷰 수"
-        INT designVersionCount "디자인 수정 횟수"
-        VARCHAR(300) excludedNote "제외 설명 · NULL"
-    }
-    ArtifactMetric {
-        BIGINT id PK "ID"
-        BIGINT snapshotId FK, UK "스냅샷"
-        VARCHAR(50) metricKey "지표 키"
-        DECIMAL value "값"
-        VARCHAR(20) unit "단위 · NULL"
-        JSON detailJson "계산 근거 · NULL"
-        DATETIME computedAt "계산 시각"
-    }
-    User {
-        BIGINT id PK "사용자 (user 패키지)"
-    }
-    Contest {
-        BIGINT id PK "대회 (contest 패키지)"
-    }
-    Team {
-        BIGINT id PK "팀 (team 패키지)"
-    }
-    SubmissionLink {
-        BIGINT id PK "제출 링크 (submission 패키지)"
-    }
-    User |o--o{ ContributionStat : "userId"
-    Contest ||--o{ ArtifactSnapshot : "contestId"
-    Team ||--o{ ArtifactSnapshot : "teamId"
-    SubmissionLink ||--o{ ArtifactSnapshot : "submissionLinkId"
-    ArtifactSnapshot ||--o{ ContributionStat : "snapshotId"
-    ArtifactSnapshot ||--o{ ArtifactMetric : "snapshotId"
-```
-
-## scoring · 루브릭 채점
-
-[확장] 기본 루브릭, 대회 루브릭 작성·확정, AI 채점, 주최자 검토, 보정. 이 패키지가 참조하는 다른 패키지 엔티티는 PK만 표시
-
-```mermaid
-erDiagram
-    RubricTemplate {
-        BIGINT id PK "ID"
-        VARCHAR(50) code UK "템플릿 코드"
-        VARCHAR(20) name "기준 이름"
-        VARCHAR(200) description "설명"
-        VARCHAR(100) applicableParts "적용 파트"
-        JSON contentJson "체크포인트·단계 기본값"
-        INT version "버전"
-        BOOLEAN active "사용 여부"
-    }
-    Rubric {
-        BIGINT id PK "ID"
-        BIGINT contestId FK, UK "대회"
-        ENUM(RubricStatus) status "상태"
-        INT version "버전"
-        VARCHAR(50) draftModel "초안 생성 모델 · NULL"
-        DATETIME confirmedAt "확정 시각 · NULL"
-        DATETIME lockedAt "잠금 시각 · NULL"
-        DATETIME updatedAt "수정 시각"
-    }
-    RubricCheckpoint {
-        BIGINT id PK "ID"
-        BIGINT rubricId FK "루브릭"
-        BIGINT criterionId FK, UK "평가 기준"
-        VARCHAR(10) code "코드"
-        VARCHAR(200) text "체크포인트 문장"
-        ENUM(CheckpointJudge) judgeType "판정 주체"
-        VARCHAR(50) ruleKey "지표 키 · NULL"
-        VARCHAR(50) ruleThreshold "기준값 · NULL"
-        VARCHAR(100) evidenceSources "근거 자료"
-        ENUM(RubricSource) source "출처"
-        BIGINT templateId FK "기본 루브릭 · NULL"
-        INT sortOrder "순서"
-    }
-    RubricLevel {
-        BIGINT id PK "ID"
-        BIGINT rubricId FK "루브릭"
-        BIGINT criterionId FK, UK "평가 기준"
-        INT level "단계"
-        VARCHAR(300) descriptor "기술문"
-        VARCHAR(200) conditionExpr "체크포인트 조건"
-    }
-    ScoreRun {
-        BIGINT id PK "ID"
-        BIGINT contestId FK "대회"
-        BIGINT teamId FK "팀"
-        ENUM(Round) round "회차"
-        BIGINT rubricId FK "루브릭"
-        INT rubricVersion "루브릭 버전"
-        VARCHAR(50) model "AI 모델"
-        VARCHAR(20) promptVersion "프롬프트 버전"
-        ENUM(ScoreRunStatus) status "상태"
-        DECIMAL aiTotalScore "총점 · NULL"
-        DATETIME startedAt "시작 시각"
-        DATETIME finishedAt "끝난 시각 · NULL"
-    }
-    ScoreItem {
-        BIGINT id PK "ID"
-        BIGINT scoreRunId FK, UK "채점 실행"
-        BIGINT criterionId FK "평가 기준"
-        INT level "단계 · NULL"
-        DECIMAL aiScore "점수 · NULL"
-        JSON checkpointJson "체크포인트 판정"
-        JSON runLevelsJson "실행별 단계"
-        VARCHAR(500) rationale "판단 이유 · NULL"
-        ENUM(Confidence) confidence "신뢰도"
-        BOOLEAN withheld "보류"
-        ENUM(ScoreReviewStatus) reviewStatus "검토 상태"
-    }
-    ScoreReview {
-        BIGINT id PK "ID"
-        BIGINT scoreItemId FK "기준별 채점"
-        BIGINT reviewerId FK "검토한 사람"
-        ENUM(ReviewAction) action "처리"
-        INT beforeLevel "조정 전 단계 · NULL"
-        INT afterLevel "조정 후 단계 · NULL"
-        VARCHAR(300) reason "사유 · NULL"
-        DATETIME reviewedAt "검토 시각"
-    }
-    ScoreCalibration {
-        BIGINT id PK "ID"
-        BIGINT contestId FK, UK "대회"
-        BIGINT criterionId FK "평가 기준"
-        INT sampleCount "표본 수"
-        DECIMAL exactAgreement "정확 일치율"
-        DECIMAL adjacentAgreement "1단계 이내 일치율"
-        DATETIME computedAt "계산 시각"
-    }
-    User {
-        BIGINT id PK "사용자 (user 패키지)"
-    }
-    Contest {
-        BIGINT id PK "대회 (contest 패키지)"
-    }
-    EvaluationCriterion {
-        BIGINT id PK "평가 기준 (contest 패키지)"
-    }
-    Team {
-        BIGINT id PK "팀 (team 패키지)"
-    }
-    User ||--o{ ScoreReview : "reviewerId"
-    Contest ||--o| Rubric : "contestId"
-    Contest ||--o{ ScoreRun : "contestId"
-    Contest ||--o{ ScoreCalibration : "contestId"
-    EvaluationCriterion ||--o{ RubricCheckpoint : "criterionId"
-    EvaluationCriterion ||--o{ RubricLevel : "criterionId"
-    EvaluationCriterion ||--o{ ScoreItem : "criterionId"
-    EvaluationCriterion ||--o{ ScoreCalibration : "criterionId"
-    Team ||--o{ ScoreRun : "teamId"
-    RubricTemplate |o--o{ RubricCheckpoint : "templateId"
-    Rubric ||--o{ RubricCheckpoint : "rubricId"
-    Rubric ||--o{ RubricLevel : "rubricId"
-    Rubric ||--o{ ScoreRun : "rubricId"
-    ScoreRun ||--o{ ScoreItem : "scoreRunId"
-    ScoreItem ||--o{ ScoreReview : "scoreItemId"
 ```
 
 ## judging · 심사·결과
@@ -1250,7 +782,7 @@ erDiagram
 
 ## common · 공통
 
-처리 단계 기록(처리 누락 방지), 금칙어, 공통 코드, 요청 제한, 외부 주소 접속 보안. 이 패키지가 참조하는 다른 패키지 엔티티는 PK만 표시
+처리 단계 기록(처리 누락 방지), 공통 코드, 요청 제한, 외부 주소 접속 보안, 링크 공개 확인·내용 읽기(global). 이 패키지가 참조하는 다른 패키지 엔티티는 PK만 표시
 
 ```mermaid
 erDiagram
@@ -1265,11 +797,6 @@ erDiagram
         INT attemptCount "시도 횟수"
         DATETIME lastAttemptAt "마지막 시도 시각 · NULL"
         VARCHAR(500) errorMessage "오류 내용 · NULL"
-    }
-    BannedWord {
-        BIGINT id PK "ID"
-        VARCHAR(50) word UK "단어"
-        DATETIME createdAt "등록 시각"
     }
     Contest {
         BIGINT id PK "대회 (contest 패키지)"

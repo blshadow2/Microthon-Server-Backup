@@ -20,11 +20,15 @@
 ```
 com.microthon
 ├── global/            공통 코드 (global/ai는 S6)
-│   ├── config/        JpaConfig (JPA Auditing)
+│   ├── config/        JpaConfig, TimeConfig(Clock), AsyncConfig, OpenApiConfig
 │   ├── entity/        BaseTimeEntity, BaseCreatedTimeEntity
 │   ├── error/         ErrorCode, CommonErrorCode, BusinessException, GlobalExceptionHandler
-│   ├── page/          CursorPage, OffsetPage
-│   └── type/          Part, Round (여러 패키지가 함께 쓰는 Enum)
+│   ├── link/          LinkContentReader (외부 링크 접속·읽기)
+│   ├── page/          CursorRequest, CursorPage, OffsetPage
+│   ├── security/      SecurityConfig, LoginUser, LoginUserResolver
+│   ├── validation/    TextLength (글자 수 검증)
+│   ├── web/           WebConfig, RequestTime (요청을 받은 시각), KeepWhitespace
+│   └── type/          Part, Round, LinkType, ReadStatus (여러 패키지가 함께 쓰는 Enum)
 └── contest/           패키지 하나 = 도메인 하나, 소유자 한 명
     ├── controller/    ContestController, ContestManageController
     ├── dto/request/   ContestCreateRequest (record + Bean Validation)
@@ -93,19 +97,18 @@ com.microthon
 
 | 층 | 패키지 | 층 | 패키지 |
 |---|---|---|---|
-| 0 | common | 6 | submission, integration |
-| 1 | user | 7 | analysis |
-| 2 | notification | 8 | scoring |
-| 3 | auth, contest | 9 | feedback |
-| 4 | application | 10 | judging |
-| 5 | team | | |
+| 0 | common | 5 | team |
+| 1 | user | 6 | submission |
+| 2 | notification | 7 | feedback |
+| 3 | auth, contest | 8 | judging |
+| 4 | application | | |
 
 ## 4. 이름
 
 ### 공통
 
 - 영어 이름은 용어 사전을 따르고, 로마자 표기(`daehoe`)는 쓰지 않습니다.
-- 약어도 일반 단어처럼 씁니다. `userId`, `aiScore`, `apiUrl`, `HttpClient` (O) / `userID`, `URL`, `AIScore` (X)
+- 약어도 일반 단어처럼 씁니다. `userId`, `aiUsage`, `apiUrl`, `HttpClient` (O) / `userID`, `URL`, `AIUsage` (X)
 - 컬렉션은 복수형으로 씁니다. 예: `members`, `criteria`, `partLinks`
 
 ### 클래스
@@ -120,7 +123,7 @@ com.microthon
 | 공개 인터페이스 | `{패키지}Reader`, `{패키지}Facade` (구현은 `~Impl`) | `TeamReader`, `TeamReaderImpl` |
 | Reader 반환값 / Facade 입력값 | `{대상}Summary` / `{대상}{동작}Command` (record) | `ContestSummary`, `ApplicationCancelCommand` |
 | 이벤트 구독 | `{패키지}EventListener` | `TeamEventListener` |
-| 집계 조회 결과 | `{대상}Row` (record, repository) | `ContributionStatRow` |
+| 집계 조회 결과 | `{대상}Row` (record, repository) | `ApplicationCountRow` |
 | 요청 DTO | `{대상}{동작}Request` | `ContestCreateRequest` |
 | 응답 DTO | `{대상}{형태}Response` | `ContestDetailResponse` |
 | 이벤트 | `{대상}{과거분사}Event` | `ApplicationCanceledEvent` |
@@ -147,11 +150,11 @@ com.microthon
 |---|---|---|
 | 다른 엔티티 참조 | `{대상}Id`, 역할이 있으면 `{역할}{대상}Id` | `contestId`, `savedByUserId` |
 | 시각 / 기한 / 날짜 | `~At` / `~Until` / `~Date` | `createdAt`, `lockedUntil`, `sendDate` |
-| boolean | 형용사·과거분사, **`is`로 시작하지 않음** | `agreed`, `aiScoringEnabled` |
+| boolean | 형용사·과거분사, **`is`로 시작하지 않음** | `agreed`, `confirmed` |
 | 개수 / 순서 | `~Count` / `sortOrder` | `attemptCount` |
 | 동시 수정 확인 | `version` | |
 | JSON 컬럼 | `~Json` (전용 record로 변환) | `resultJson` |
-| 암호화·해시 값 | `~Enc`, `~Hash` | `accessTokenEnc`, `tokenHash` |
+| 해시 값 | `~Hash` | `passwordHash`, `tokenHash` |
 
 boolean 필드를 `isAgreed`로 지으면 JSON 키가 `agreed`로 바뀌어 필드 이름과 달라집니다. 메서드 `isAgreed()`는 괜찮습니다.
 
@@ -241,13 +244,11 @@ API 경로는 패키지가 아니라 화면 기준으로 정합니다. 컨트롤
 
 | 패키지 | 접두어 | 패키지 | 접두어 |
 |---|---|---|---|
-| auth | AUTH | feedback | FEEDBACK |
-| user | USER | integration | INTEG |
-| contest | CONTEST | analysis | ANALYSIS |
-| application | APPLY | scoring | SCORE |
-| team | TEAM | judging | JUDGE |
-| submission | SUB | notification | NOTI |
-| common | COMMON | | |
+| auth | AUTH | submission | SUB |
+| user | USER | feedback | FEEDBACK |
+| contest | CONTEST | judging | JUDGE |
+| application | APPLY | notification | NOTI |
+| team | TEAM | common | COMMON |
 
 공통 오류: `COMMON-400` 입력값 오류(`fieldErrors` 포함), `COMMON-401` 로그인 필요, `COMMON-403` 권한 없음, `COMMON-404` 없는 자원, `COMMON-409` 다른 사람이 먼저 수정함, `COMMON-429` 요청이 너무 많음, `COMMON-500` 서버 오류.
 

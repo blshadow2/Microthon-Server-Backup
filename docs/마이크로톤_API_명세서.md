@@ -1,6 +1,6 @@
 # 마이크로톤 API 명세서
 
-2026-12-22 · 서버 API 94개 · 대상: 서버 개발자 6명, 프론트엔드
+2026-12-23 · 서버 API 73개 · 대상: 서버 개발자 6명, 프론트엔드
 
 API마다 요청·응답 필드의 타입과 제약, 오류 코드를 정리한 문서입니다. 경로와 권한은 패키지별 API·엔티티 엑셀에서, 제약과 오류 문구는 기능정의서에서, 형식 규칙은 서버 협업 규약 6·7장에서 가져왔습니다.
 
@@ -10,9 +10,7 @@ API마다 요청·응답 필드의 타입과 제약, 오류 코드를 정리한 
 |---|---|
 | MVP | 71 |
 | MVP 후순위 | 2 |
-| 확장 | 20 |
-| 확장 2차 | 1 |
-| 합계 | 94 |
+| 합계 | 73 |
 
 ## 1. 읽는 방법
 
@@ -20,7 +18,7 @@ API마다 요청·응답 필드의 타입과 제약, 오류 코드를 정리한 
 - 요청의 **필수**가 `O`인 값은 없거나 `null`이면 `COMMON-400`입니다.
 - 응답의 **null**이 `O`인 값은 `null`일 수 있습니다. 이때도 키는 빼지 않습니다.
 - `Object`는 바로 아래에 안쪽 필드를 적은 객체입니다. 이름이 있는 형식(`ContestCard` 등)은 각 장 앞의 '같이 쓰는 형식'에 있습니다.
-- `DateTime`은 Java의 `LocalDateTime`입니다. Enum의 값은 15장에 있습니다.
+- `DateTime`은 Java의 `LocalDateTime`입니다. Enum의 값은 12장에 있습니다.
 
 ## 2. 공통 규칙
 
@@ -31,7 +29,8 @@ API마다 요청·응답 필드의 타입과 제약, 오류 코드를 정리한 
 - 성공 응답은 감싸지 않습니다. 조회·변경은 200, 생성은 201, 본문이 없으면 204, 접수만 하고 나중에 처리하면 202입니다.
 - 문자열은 앞뒤 공백을 지우고 저장합니다. 글자 수에는 공백과 줄바꿈이 들어가고 이모지 1개는 1자입니다.
 - PATCH는 보낸 값만 바꿉니다. 키가 없거나 `null`이면 그대로 두고, 문자열을 비우려면 빈 문자열을 보냅니다.
-- 경로의 `{round}`는 소문자(`mid1`, `mid2`, `final`), `{provider}`도 소문자(`github`, `figma`)입니다. 쿼리와 본문에서는 Enum 코드(`MID1`)를 씁니다.
+- 경로의 `{round}`는 소문자(`mid1`, `mid2`, `final`)입니다. 쿼리와 본문에서는 Enum 코드(`MID1`)를 씁니다.
+- 로그인은 세션 쿠키로 합니다. 프론트는 요청마다 쿠키를 함께 보내야 합니다(`fetch`의 `credentials: "include"`). 허용하지 않은 주소의 페이지에서 보낸 요청은 403으로 거절합니다.
 
 ### 2.2 목록
 
@@ -60,7 +59,7 @@ API마다 요청·응답 필드의 타입과 제약, 오류 코드를 정리한 
 
 | 코드 | 상태 | 문구 | 언제 |
 |---|---|---|---|
-| `COMMON-400` | 400 | 입력한 내용을 확인해주세요* | 형식·길이·금칙어 위반. `fieldErrors`에 항목별 이유 |
+| `COMMON-400` | 400 | 입력한 내용을 확인해주세요* | 형식·길이 위반. `fieldErrors`에 항목별 이유 |
 | `COMMON-401` | 401 | 로그인이 필요해요 | 권한이 '모두', '비로그인'이 아닌 API를 로그인 없이 요청 |
 | `COMMON-403` | 403 | 이 작업을 할 수 있는 권한이 없어요 | 로그인했지만 권한이 없음 (예: 팀장만 되는 요청을 팀원이 함) |
 | `COMMON-404` | 404 | 찾을 수 없어요* | 전용 코드가 없는 자원 |
@@ -240,42 +239,6 @@ API마다 요청·응답 필드의 타입과 제약, 오류 코드를 정리한 
 | JUDGE-06 | PUT | `/contests/{contestId}/awards` | 수상 임시 저장 | 주최자 |
 | JUDGE-07 | POST | `/contests/{contestId}/awards/confirm` | 수상 확정 | 주최자 |
 
-### 외부 연동 (확장)
-
-| ID | 메서드 | 경로 | 하는 일 | 권한 |
-|---|---|---|---|---|
-| INTEG-01 | GET | `/users/me/account-links` | 내 연동 계정 목록 | 로그인 |
-| INTEG-02 | GET | `/integrations/{provider}/authorize` | 계정 연동 시작 (OAuth 인가 페이지로 이동) | 로그인 |
-| INTEG-03 | GET | `/integrations/{provider}/callback` | OAuth 콜백 (계정 연결) | 로그인 |
-| INTEG-04 | DELETE | `/users/me/account-links/{provider}` | 계정 연동 해제 | 로그인 |
-| INTEG-05 | GET | `/teams/{teamId}/repositories` | 팀 저장소 연동 상태 | 팀원, 주최자 |
-| INTEG-06 | POST | `/teams/{teamId}/repositories` | 저장소 연동 등록 (App 설치 후 저장소 선택) | 팀장 |
-| INTEG-07 | POST | `/webhooks/github` | GitHub App 웹훅 수신 (push, installation) | GitHub 서명 검증 |
-
-### 산출물 분석 (확장)
-
-| ID | 메서드 | 경로 | 하는 일 | 권한 |
-|---|---|---|---|---|
-| ANALYSIS-01 | GET | `/teams/{teamId}/contributions` | 팀원별 참여 기록 | 팀원, 주최자 |
-| ANALYSIS-02 | GET | `/teams/{teamId}/metrics` | 산출물 규칙 지표 | 팀원, 주최자 |
-| ANALYSIS-03 | GET | `/contests/{contestId}/manage/contributions` | 대회 전체 참여 기록 | 주최자 |
-| ANALYSIS-04 | POST | `/admin/teams/{teamId}/snapshots/{round}/recapture` | 스냅샷 다시 수집 | 운영자 |
-
-### AI 채점 (확장)
-
-| ID | 메서드 | 경로 | 하는 일 | 권한 |
-|---|---|---|---|---|
-| SCORE-01 | GET | `/rubric-templates` | 기본 루브릭 목록 | 로그인 |
-| SCORE-02 | POST | `/contests/{contestId}/rubric/draft` | 루브릭 초안 생성 (템플릿 + AI) | 주최자 |
-| SCORE-03 | GET | `/contests/{contestId}/rubric` | 루브릭 조회 | 주최자(초안), 모두(확정 후) |
-| SCORE-04 | PUT | `/contests/{contestId}/rubric` | 루브릭 수정 | 주최자 |
-| SCORE-05 | POST | `/contests/{contestId}/rubric/confirm` | 루브릭 확정 | 주최자 |
-| SCORE-06 | GET | `/contests/{contestId}/scores` | AI 채점 결과 목록 | 주최자 |
-| SCORE-07 | GET | `/contests/{contestId}/scores/teams/{teamId}` | 팀 채점 상세 | 주최자 |
-| SCORE-08 | POST | `/score-items/{scoreItemId}/review` | 채점 검토 (확인·조정) | 주최자 |
-| SCORE-09 | GET | `/teams/{teamId}/score` | 우리 팀 채점 결과 | 팀원 (결과 발표 후, 공개 범위 = 참가자) |
-| SCORE-10 | GET | `/admin/scoring/calibration` | 채점 보정 지표 | 운영자 |
-
 ## 4. 인증
 
 ### AUTH-01 로그인
@@ -307,7 +270,7 @@ API마다 요청·응답 필드의 타입과 제약, 오류 코드를 정리한 
 | `AUTH-002` | 429 | 로그인 시도가 너무 많아요. 10분 후 다시 시도해주세요 | 5회 연속 실패 후 10분 동안. 이때는 비밀번호가 맞아도 거부 |
 
 - 서버 오류로 실패한 요청은 실패 횟수에 넣지 않습니다. 성공하면 실패 횟수를 0으로 되돌립니다.
-- 로그인 상태를 쿠키로 줄지 토큰으로 줄지는 정하지 않았습니다(Q1).
+- 로그인 상태는 `Set-Cookie` 헤더의 `MICROTHON_SESSION` 쿠키로 줍니다. `HttpOnly`라 스크립트에서 읽을 수 없습니다. AUTH-06(가입)도 같습니다.
 
 ### AUTH-02 로그아웃 (요청한 기기만)
 
@@ -558,7 +521,7 @@ API마다 요청·응답 필드의 타입과 제약, 오류 코드를 정리한 
 | `reason` | `String` | O | 쓸 수 없는 이유 문장. 쓸 수 있으면 null |
 
 - 프론트는 입력을 멈추고 0.5초 뒤에 1번만 요청합니다.
-- 형식 오류, 금칙어, 중복 모두 200과 `available: false`로 응답합니다. 본인의 현재 닉네임은 중복으로 보지 않습니다.
+- 형식 오류와 중복 모두 200과 `available: false`로 응답합니다. 본인의 현재 닉네임은 중복으로 보지 않습니다.
 
 ### USER-02 첫 프로필 저장
 
@@ -581,7 +544,6 @@ API마다 요청·응답 필드의 타입과 제약, 오류 코드를 정리한 
 
 | 코드 | 상태 | 문구 | 언제 |
 |---|---|---|---|
-| `USER-002` | 400 | 사용할 수 없는 닉네임이에요 | 금칙어가 들어 있음 |
 | `USER-003` | 409 | 이미 사용 중인 닉네임이에요 | 다른 사용자와 같음 (영문 대소문자 구분 없음) |
 | `USER-005` | 409 | 이미 프로필을 설정했어요* | 이미 프로필을 설정한 계정 |
 
@@ -622,7 +584,6 @@ API마다 요청·응답 필드의 타입과 제약, 오류 코드를 정리한 
 
 | 코드 | 상태 | 문구 | 언제 |
 |---|---|---|---|
-| `USER-002` | 400 | 사용할 수 없는 닉네임이에요 | 금칙어가 들어 있음 |
 | `USER-003` | 409 | 이미 사용 중인 닉네임이에요 | 다른 사용자와 같음 |
 | `USER-004` | 409 | M월 D일부터 바꿀 수 있어요 | 마지막 변경 후 30일이 지나지 않음 |
 
@@ -772,7 +733,7 @@ API마다 요청·응답 필드의 타입과 제약, 오류 코드를 정리한 
 |---|---|---|---|
 | `USER-001` | 403 | 프로필을 먼저 설정해주세요 | 프로필을 설정하지 않음 |
 
-- 저장하면 내가 연 모든 대회의 주최자 정보에 바로 반영됩니다. 단체명과 소개에 금칙어가 있으면 `COMMON-400`입니다.
+- 저장하면 내가 연 모든 대회의 주최자 정보에 바로 반영됩니다.
 
 ## 6. 대회
 
@@ -911,8 +872,6 @@ API마다 요청·응답 필드의 타입과 제약, 오류 코드를 정리한 
 | `criteria[].description` | `String` |  | 1~200자 |
 | `criteria[].maxScore` | `Integer` |  | 1~100. 합계 100 |
 | `visibility` | `Visibility` |  | 게시 필수 |
-| `aiScoringEnabled` | `Boolean` |  | 확장. AI 채점 사용 여부. 기본값 false |
-| `scoreVisibility` | `ScoreVisibility` |  | 확장. 기본값 `HOST_ONLY` |
 
 ### CONTEST-01 홈 상단 데이터
 
@@ -1198,7 +1157,6 @@ API마다 요청·응답 필드의 타입과 제약, 오류 코드를 정리한 
 | `CONTEST-002` | 409 | 작성 중인 대회만 할 수 있어요* | 이미 게시한 대회 |
 | `CONTEST-008` | 409 | 동시에 운영할 수 있는 대회는 3개까지예요 | 모집 예정·모집 중·진행 중·심사 중인 내 대회가 이미 3개 |
 | `CONTEST-009` | 403 | 수상을 정하지 않고 끝난 대회가 있어 M월 D일까지 새 대회를 게시할 수 없어요 | 게시 제한 기간 |
-| `CONTEST-014` | 409 | 루브릭을 확정해야 게시할 수 있어요* | 확장. AI 채점을 켰는데 확정된 루브릭이 없음 |
 
 - 개설 폼 전체를 다시 검증합니다. 요청이 연달아 와도 한 번만 게시합니다.
 
@@ -1613,7 +1571,6 @@ API마다 요청·응답 필드의 타입과 제약, 오류 코드를 정리한 
 | `TEAM-002` | 409 | 이 대회에 같은 이름의 팀이 있어요 | 같은 대회에 같은 이름의 팀이 있음 (영문 대소문자 구분 없음) |
 
 - 만든 사람이 팀장이 되고 바로 신청이 끝납니다.
-- 팀 이름에 금칙어가 있으면 `COMMON-400`입니다.
 
 ### TEAM-02 지인 초대 보내기
 
@@ -2190,7 +2147,7 @@ AI가 읽은 링크.
 | `FEEDBACK-001` | 403 | 결과 발표 후에 볼 수 있어요* | 팀원이 결과 발표 전에 요청함 |
 | `FEEDBACK-002` | 404 | 최종 제출을 하지 않아 리포트가 없어요* | 최종 제출을 하지 않은 팀 |
 
-- 팀원이 처음 열면 열람 기록을 저장합니다. 주최자는 제출 마감 후 검토용으로 볼 수 있습니다. AI 채점 대회는 잘한 점·개선할 점·다음 도전을 체크포인트 판정에서 만듭니다.
+- 팀원이 처음 열면 열람 기록을 저장합니다. 주최자는 제출 마감 후 검토용으로 볼 수 있습니다.
 - AI가 만드는 JSON의 키(`service_summary`, `contest_id`)와 값(`not_applied`)은 snake_case입니다. 응답으로 내보낼 때 규약에 맞게 바꿉니다.
 
 ### FEEDBACK-03 만족도 별점 입력
@@ -2264,7 +2221,6 @@ AI가 읽은 링크.
 | `teams[].reportStatus` | `FeedbackStatus` |  | 리포트 생성 상태 |
 | `teams[].reviewedAt` | `DateTime` | O | 리포트 검토 시각. 검토 전이면 null |
 | `teams[].totalScore` | `Integer` | O | 심사 점수 합계. 입력하지 않았으면 null |
-| `teams[].aiTotalScore` | `BigDecimal` | O | 확장. AI 채점 총점 (참고용) |
 | `excludedTeams` | `Object[]` |  | 심사 대상이 아닌 팀 |
 | `excludedTeams[].teamId` | `Long` |  | 팀 |
 | `excludedTeams[].name` | `String` |  | 팀 이름 |
@@ -2303,8 +2259,6 @@ AI가 읽은 링크.
 | `departures` | `Departure[]` |  | 진행 중 이탈한 인원 |
 | `criteria` | `Criterion[]` |  | 평가 기준 |
 | `criteria[].score` | `Integer` | O | 저장한 심사 점수 |
-| `criteria[].aiLevel` | `Integer` | O | 확장. AI 참고 단계 0~4 |
-| `criteria[].aiRationale` | `String` | O | 확장. AI 판단 근거 |
 | `memo` | `String` | O | 저장한 심사 메모 |
 | `totalScore` | `Integer` | O | 심사 점수 합계 |
 
@@ -2317,7 +2271,6 @@ AI가 읽은 링크.
 | `JUDGE-001` | 409 | 심사 기간이 아니에요* | 제출 마감 전 |
 | `JUDGE-002` | 409 | 최종 제출한 팀만 심사할 수 있어요* | 최종 제출하지 않은 팀 |
 
-- 확장 단계에서 AI 채점 대회는 AI 참고 단계와 근거를 함께 보여 줍니다. 참여 기록은 ANALYSIS-03으로 봅니다.
 - 저장한 점수와 메모를 다시 불러올 API가 설계에 없어 이 응답에 넣었습니다.
 
 ### JUDGE-03 심사 점수·메모 저장
@@ -2441,693 +2394,7 @@ AI가 읽은 링크.
 
 - 발표 일시 전까지 확정한 내용을 고칠 수 있습니다. 발표 시각과 겹치면 서버가 요청을 받은 시각으로 판정합니다.
 
-## 12. 외부 연동 (확장)
-
-이 장에서 같이 쓰는 형식을 먼저 적고, 그다음 API를 적었습니다.
-
-### AccountLinkInfo
-
-연동 계정.
-
-| 필드 | 타입 | null | 설명 |
-|---|---|---|---|
-| `provider` | `Provider` |  | 연동 서비스 |
-| `login` | `String` |  | GitHub 아이디 / Figma 이름 |
-| `status` | `AccountLinkStatus` |  | 연결 상태 |
-| `linkedAt` | `DateTime` |  | 연결 시각 |
-
-### RepositoryInfo
-
-연동한 저장소.
-
-| 필드 | 타입 | null | 설명 |
-|---|---|---|---|
-| `repoInstallationId` | `Long` |  | 저장소 연동 |
-| `repoId` | `Long` |  | GitHub 저장소 ID |
-| `repoFullName` | `String` |  | `owner/repo` |
-| `status` | `InstallationStatus` |  | App 설치 상태 |
-| `installedAt` | `DateTime` |  | 설치 시각 |
-
-### INTEG-01 내 연동 계정 목록
-
-`GET /api/v1/users/me/account-links`
-
-권한: 로그인 · 확장 · 성공 200
-
-**응답**
-
-| 필드 | 타입 | null | 설명 |
-|---|---|---|---|
-| `items` | `AccountLinkInfo[]` |  | 연동한 계정. 없으면 빈 배열 |
-
-### INTEG-02 계정 연동 시작 (OAuth 인가 페이지로 이동)
-
-`GET /api/v1/integrations/{provider}/authorize`
-
-권한: 로그인 · 확장 · 성공 302
-
-**요청**
-
-| 위치 | 이름 | 타입 | 필수 | 설명 |
-|---|---|---|---|---|
-| 경로 | `provider` | `String` | O | `github` / `figma` |
-
-- 응답 본문 없이 `Location` 헤더의 OAuth 인가 페이지로 이동합니다. `state`로 위조 요청을 막습니다.
-
-### INTEG-03 OAuth 콜백 (계정 연결)
-
-`GET /api/v1/integrations/{provider}/callback`
-
-권한: 로그인 · 확장 · 성공 200
-
-**요청**
-
-| 위치 | 이름 | 타입 | 필수 | 설명 |
-|---|---|---|---|---|
-| 경로 | `provider` | `String` | O | `github` / `figma` |
-| 쿼리 | `code` | `String` | O | OAuth 인가 코드 |
-| 쿼리 | `state` | `String` | O | INTEG-02에서 만든 값 |
-
-응답 본문은 `AccountLinkInfo`입니다.
-
-**오류**
-
-| 코드 | 상태 | 문구 | 언제 |
-|---|---|---|---|
-| `INTEG-001` | 409 | 다른 사용자에게 연결된 계정이에요* | 다른 사용자에게 연결된 외부 계정 |
-| `INTEG-002` | 400 | 계정을 연결하지 못했어요. 다시 시도해주세요* | `state`가 다르거나 토큰을 받지 못함 |
-
-- 받은 토큰은 암호화해서 저장합니다.
-- 브라우저가 직접 여는 주소라 JSON이 그대로 보입니다. 프론트 주소가 정해지면 302 이동으로 바꾸는 것이 좋습니다(Q9).
-
-### INTEG-04 계정 연동 해제
-
-`DELETE /api/v1/users/me/account-links/{provider}`
-
-권한: 로그인 · 확장 · 성공 204
-
-**요청**
-
-| 위치 | 이름 | 타입 | 필수 | 설명 |
-|---|---|---|---|---|
-| 경로 | `provider` | `String` | O | `github` / `figma` |
-
-**오류**
-
-| 코드 | 상태 | 문구 | 언제 |
-|---|---|---|---|
-| `INTEG-003` | 404 | 연결된 계정이 없어요* | 연결된 계정이 없음 |
-
-- 이미 계산한 참여 기록은 그대로 둡니다.
-
-### INTEG-05 팀 저장소 연동 상태
-
-`GET /api/v1/teams/{teamId}/repositories`
-
-권한: 팀원, 주최자 · 확장 · 성공 200
-
-**응답**
-
-| 필드 | 타입 | null | 설명 |
-|---|---|---|---|
-| `repositories` | `RepositoryInfo[]` |  | 연동한 저장소 |
-| `members` | `Object[]` |  | 팀원별 연결 상태 |
-| `members[].userId` | `Long` |  | 팀원 |
-| `members[].nickname` | `String` |  | 닉네임 |
-| `members[].githubLinked` | `Boolean` |  | GitHub 계정을 연결했는지 |
-
-**오류**
-
-| 코드 | 상태 | 문구 | 언제 |
-|---|---|---|---|
-| `TEAM-001` | 404 | 찾을 수 없는 팀이에요* | 없는 팀, 볼 권한이 없는 팀 |
-
-- 계정을 연결하지 않은 팀원은 참여 기록이 '미연결'로 표시됩니다.
-
-### INTEG-06 저장소 연동 등록 (App 설치 후 저장소 선택)
-
-`POST /api/v1/teams/{teamId}/repositories`
-
-권한: 팀장 · 확장 · 성공 201
-
-**요청**
-
-| 위치 | 이름 | 타입 | 필수 | 설명 |
-|---|---|---|---|---|
-| 본문 | `installationId` | `Long` | O | GitHub App 설치 ID |
-| 본문 | `repoId` | `Long` | O | GitHub 저장소 ID |
-
-응답 본문은 `RepositoryInfo`입니다.
-
-**오류**
-
-| 코드 | 상태 | 문구 | 언제 |
-|---|---|---|---|
-| `TEAM-001` | 404 | 찾을 수 없는 팀이에요* | 없는 팀 |
-| `INTEG-004` | 403 | 본인이 설치한 GitHub App만 등록할 수 있어요* | 요청한 사람이 설치한 App이 아님 |
-| `INTEG-005` | 409 | 이미 연동한 저장소예요* | 이 팀에 이미 연동한 저장소 |
-
-- 진행 중에도 등록할 수 있습니다.
-
-### INTEG-07 GitHub App 웹훅 수신 (push, installation)
-
-`POST /api/v1/webhooks/github`
-
-권한: GitHub 서명 검증 · 확장 · 성공 200
-
-**오류**
-
-| 코드 | 상태 | 문구 | 언제 |
-|---|---|---|---|
-| `INTEG-006` | 401 | 서명이 맞지 않아요* | `X-Hub-Signature-256` 서명이 맞지 않음 |
-
-- 본문은 GitHub 웹훅 형식(`push`, `installation`)을 그대로 받습니다. `X-GitHub-Delivery` 헤더 값(`deliveryId`)으로 중복을 무시하고, 바로 200을 응답한 뒤 비동기로 처리합니다. 응답 본문은 없습니다.
-
-## 13. 산출물 분석 (확장)
-
-이 장에서 같이 쓰는 형식을 먼저 적고, 그다음 API를 적었습니다.
-
-### ContributionInfo
-
-팀원 1명의 활동 집계. 점수가 아니라 참여 사실.
-
-| 필드 | 타입 | null | 설명 |
-|---|---|---|---|
-| `userId` | `Long` | O | 팀원. 계정을 연결하지 않은 작성자면 null |
-| `nickname` | `String` | O | 닉네임. `userId`가 null이면 null |
-| `externalLogin` | `String` |  | 외부 계정 이름 |
-| `commitCount` | `Integer` |  | 커밋 수 |
-| `additions` | `Integer` |  | 추가한 줄 수 |
-| `deletions` | `Integer` |  | 삭제한 줄 수 |
-| `activeDays` | `Integer` |  | 활동 일수 |
-| `prCount` | `Integer` |  | PR 수 |
-| `reviewCount` | `Integer` |  | 리뷰 수 |
-| `designVersionCount` | `Integer` |  | 피그마 버전 수 |
-| `excludedNote` | `String` | O | 집계에서 뺀 내용과 이유 |
-
-### SnapshotInfo
-
-회차 마감 시각의 산출물 스냅샷.
-
-| 필드 | 타입 | null | 설명 |
-|---|---|---|---|
-| `snapshotId` | `Long` |  | 스냅샷 |
-| `submissionLinkId` | `Long` |  | 제출 링크 |
-| `sourceType` | `SnapshotSourceType` |  | 자료 종류 |
-| `sourceRef` | `String` |  | `owner/repo`, 피그마 파일 키, 문서 ID |
-| `versionRef` | `String` | O | 커밋 SHA, 피그마 버전 ID |
-| `status` | `SnapshotStatus` |  | 수집 상태 |
-| `capturedAt` | `DateTime` | O | 수집 시각 |
-
-### MetricInfo
-
-규칙으로 계산한 지표.
-
-| 필드 | 타입 | null | 설명 |
-|---|---|---|---|
-| `metricKey` | `String` |  | 지표 키. 예: `figma.component_ratio` |
-| `value` | `BigDecimal` |  | 값 |
-| `unit` | `String` | O | `ratio` / `count` / `bool` |
-| `detail` | `Object` | O | 계산 근거. 지표마다 형식이 다름 |
-
-### ANALYSIS-01 팀원별 참여 기록
-
-`GET /api/v1/teams/{teamId}/contributions`
-
-권한: 팀원, 주최자 · 확장 · 성공 200
-
-**요청**
-
-| 위치 | 이름 | 타입 | 필수 | 설명 |
-|---|---|---|---|---|
-| 쿼리 | `round` | `Round` |  | 없으면 모든 회차 |
-
-**응답**
-
-| 필드 | 타입 | null | 설명 |
-|---|---|---|---|
-| `items` | `Object[]` |  | 회차별 기록 |
-| `items[].round` | `Round` |  | 회차 |
-| `items[].periodStartAt` | `DateTime` |  | 집계 시작 |
-| `items[].periodEndAt` | `DateTime` |  | 집계 끝 (회차 마감) |
-| `items[].members` | `ContributionInfo[]` |  | 팀원별 활동 |
-
-**오류**
-
-| 코드 | 상태 | 문구 | 언제 |
-|---|---|---|---|
-| `TEAM-001` | 404 | 찾을 수 없는 팀이에요* | 없는 팀, 볼 권한이 없는 팀 |
-
-- 점수가 아니라 참여 사실로만 표시합니다.
-
-### ANALYSIS-02 산출물 규칙 지표
-
-`GET /api/v1/teams/{teamId}/metrics`
-
-권한: 팀원, 주최자 · 확장 · 성공 200
-
-**요청**
-
-| 위치 | 이름 | 타입 | 필수 | 설명 |
-|---|---|---|---|---|
-| 쿼리 | `round` | `Round` | O | 회차 |
-
-**응답**
-
-| 필드 | 타입 | null | 설명 |
-|---|---|---|---|
-| `items` | `SnapshotInfo[]` |  | 스냅샷. 아래 항목이 더 있음 |
-| `items[].metrics` | `MetricInfo[]` |  | 지표 |
-
-**오류**
-
-| 코드 | 상태 | 문구 | 언제 |
-|---|---|---|---|
-| `TEAM-001` | 404 | 찾을 수 없는 팀이에요* | 없는 팀, 볼 권한이 없는 팀 |
-| `ANALYSIS-001` | 404 | 아직 수집된 산출물이 없어요* | 아직 수집된 스냅샷이 없음 |
-
-### ANALYSIS-03 대회 전체 참여 기록
-
-`GET /api/v1/contests/{contestId}/manage/contributions`
-
-권한: 주최자 · 확장 · 성공 200
-
-**요청**
-
-| 위치 | 이름 | 타입 | 필수 | 설명 |
-|---|---|---|---|---|
-| 쿼리 | `round` | `Round` | O | 회차 |
-| 쿼리 | `part` | `Part` |  | 없으면 전체 |
-
-**응답**
-
-| 필드 | 타입 | null | 설명 |
-|---|---|---|---|
-| `teams` | `Object[]` |  | 팀별 요약 |
-| `teams[].teamId` | `Long` |  | 팀 |
-| `teams[].name` | `String` |  | 팀 이름 |
-| `teams[].members` | `ContributionInfo[]` |  | 팀원별 활동 |
-
-**오류**
-
-| 코드 | 상태 | 문구 | 언제 |
-|---|---|---|---|
-| `CONTEST-001` | 404 | 찾을 수 없는 대회예요 | 없는 대회, 남의 대회 |
-
-### ANALYSIS-04 스냅샷 다시 수집
-
-`POST /api/v1/admin/teams/{teamId}/snapshots/{round}/recapture`
-
-권한: 운영자 · 확장 · 성공 202
-
-**요청**
-
-| 위치 | 이름 | 타입 | 필수 | 설명 |
-|---|---|---|---|---|
-| 경로 | `round` | `String` | O | `mid1` / `mid2` / `final` |
-
-**응답**
-
-| 필드 | 타입 | null | 설명 |
-|---|---|---|---|
-| `items` | `SnapshotInfo[]` |  | 다시 수집하는 스냅샷 (`PENDING`) |
-
-**오류**
-
-| 코드 | 상태 | 문구 | 언제 |
-|---|---|---|---|
-| `TEAM-001` | 404 | 찾을 수 없는 팀이에요* | 없는 팀 |
-| `ANALYSIS-002` | 409 | 수집에 실패한 산출물만 다시 수집할 수 있어요* | 수집에 실패한 스냅샷이 없음 |
-
-- 회차 마감 시각의 버전(커밋 SHA, 피그마 버전)으로 다시 읽습니다.
-
-## 14. AI 채점 (확장)
-
-이 장에서 같이 쓰는 형식을 먼저 적고, 그다음 API를 적었습니다.
-
-### RubricDetail
-
-대회 루브릭.
-
-| 필드 | 타입 | null | 설명 |
-|---|---|---|---|
-| `rubricId` | `Long` |  | 루브릭 |
-| `status` | `RubricStatus` |  | 초안 / 확정 / 잠금 |
-| `version` | `Integer` |  | 확정할 때마다 1 늘어나는 번호. 동시 수정 확인용이 아님 |
-| `confirmedAt` | `DateTime` | O | 확정 시각 |
-| `lockedAt` | `DateTime` | O | 잠긴 시각 (모집 시작) |
-| `criteria` | `Object[]` |  | 평가 기준별 루브릭 |
-| `criteria[].criterionId` | `Long` |  | 평가 기준 |
-| `criteria[].name` | `String` |  | 기준 이름 |
-| `criteria[].maxScore` | `Integer` |  | 배점 |
-| `criteria[].checkpoints` | `Checkpoint[]` |  | 체크포인트 2~4개 |
-| `criteria[].levels` | `Level[]` |  | 0~4단계 |
-
-### Checkpoint
-
-체크포인트.
-
-| 필드 | 타입 | null | 설명 |
-|---|---|---|---|
-| `code` | `String` |  | `C1`, `C2` … |
-| `text` | `String` |  | 관찰할 수 있는 문장, 최대 200자 |
-| `judgeType` | `CheckpointJudge` |  | 서버 규칙 / AI / 둘 다 |
-| `ruleKey` | `String` | O | 지표 키. 서버 규칙이면 필수 |
-| `ruleThreshold` | `String` | O | 예: `>= 0.7` |
-| `evidenceSources` | `String[]` |  | `GITHUB`, `FIGMA`, `DOCS`, `SUMMARY` 중 1개 이상 |
-| `source` | `RubricSource` |  | 기본 루브릭 / AI 초안 / 주최자 작성 |
-| `sortOrder` | `Integer` |  | 순서 |
-
-### Level
-
-단계.
-
-| 필드 | 타입 | null | 설명 |
-|---|---|---|---|
-| `level` | `Integer` |  | 0 판단 불가 / 1 미흡 / 2 부분 / 3 충분 / 4 탁월 |
-| `descriptor` | `String` |  | 단계 설명, 최대 300자 |
-| `conditionExpr` | `String` |  | 체크포인트 조건. 예: `C1=MET AND COUNT(C2,C3 = MET) >= 1` |
-
-### SCORE-01 기본 루브릭 목록
-
-`GET /api/v1/rubric-templates`
-
-권한: 로그인 · 확장 · 성공 200
-
-**요청**
-
-| 위치 | 이름 | 타입 | 필수 | 설명 |
-|---|---|---|---|---|
-| 쿼리 | `part` | `Part` |  | 이 파트에 쓸 수 있는 루브릭만 |
-
-**응답**
-
-| 필드 | 타입 | null | 설명 |
-|---|---|---|---|
-| `items` | `Object[]` |  | 기본 루브릭 |
-| `items[].templateId` | `Long` |  | 기본 루브릭 |
-| `items[].code` | `String` |  | 예: `PLANNING`, `UX_DESIGN` |
-| `items[].name` | `String` |  | 이름 |
-| `items[].description` | `String` |  | 설명 |
-| `items[].applicableParts` | `Part[]` |  | 쓸 수 있는 파트 |
-| `items[].checkpoints` | `Checkpoint[]` |  | 체크포인트 |
-| `items[].levels` | `Level[]` |  | 단계 |
-
-### SCORE-02 루브릭 초안 생성 (템플릿 + AI)
-
-`POST /api/v1/contests/{contestId}/rubric/draft`
-
-권한: 주최자 · 확장 · 성공 202
-
-**요청**
-
-| 위치 | 이름 | 타입 | 필수 | 설명 |
-|---|---|---|---|---|
-| 본문 | `criteria` | `Object[]` |  | 기준별로 쓸 기본 루브릭. 없으면 서버가 고름 |
-| 본문 | `criteria[].criterionId` | `Long` | O | 평가 기준 |
-| 본문 | `criteria[].templateCode` | `String` |  | 기본 루브릭 코드 |
-
-**응답**
-
-| 필드 | 타입 | null | 설명 |
-|---|---|---|---|
-| `status` | `RubricStatus` |  | `DRAFT` |
-
-**오류**
-
-| 코드 | 상태 | 문구 | 언제 |
-|---|---|---|---|
-| `CONTEST-001` | 404 | 찾을 수 없는 대회예요 | 없는 대회, 남의 대회 |
-| `SCORE-002` | 409 | 모집이 시작돼 루브릭을 바꿀 수 없어요* | 모집이 시작됨 |
-
-- 접수만 하고 바로 응답합니다. 초안이 만들어지면 주최자에게 메일을 보냅니다. 평가 기준이 바뀌면 다시 만들어야 합니다.
-
-### SCORE-03 루브릭 조회
-
-`GET /api/v1/contests/{contestId}/rubric`
-
-권한: 주최자(초안), 모두(확정 후) · 확장 · 성공 200
-
-응답 본문은 `RubricDetail`입니다.
-
-**오류**
-
-| 코드 | 상태 | 문구 | 언제 |
-|---|---|---|---|
-| `CONTEST-001` | 404 | 찾을 수 없는 대회예요 | 없는 대회 |
-| `SCORE-001` | 404 | 아직 루브릭이 없어요* | 루브릭이 없음, 주최자가 아닌 사람이 확정 전 루브릭을 요청함 |
-
-- 참가자에게는 확정된 루브릭만 보입니다.
-
-### SCORE-04 루브릭 수정
-
-`PUT /api/v1/contests/{contestId}/rubric`
-
-권한: 주최자 · 확장 · 성공 200
-
-**요청**
-
-| 위치 | 이름 | 타입 | 필수 | 설명 |
-|---|---|---|---|---|
-| 본문 | `criteria` | `Object[]` | O | 평가 기준별 루브릭. 보낸 내용으로 전체를 바꿈 |
-| 본문 | `criteria[].criterionId` | `Long` | O | 평가 기준 |
-| 본문 | `criteria[].checkpoints` | `Checkpoint[]` | O | 2~4개. `source`는 보내지 않음 |
-| 본문 | `criteria[].levels` | `Level[]` | O | 0~4단계 모두 |
-
-응답 본문은 `RubricDetail`입니다. 아래 항목이 더 있습니다.
-
-| 필드 | 타입 | null | 설명 |
-|---|---|---|---|
-| `validationErrors` | `FieldMessage[]` |  | 확정할 때 걸리는 항목 |
-
-**오류**
-
-| 코드 | 상태 | 문구 | 언제 |
-|---|---|---|---|
-| `CONTEST-001` | 404 | 찾을 수 없는 대회예요 | 없는 대회, 남의 대회 |
-| `SCORE-001` | 404 | 아직 루브릭이 없어요* | 루브릭이 없음 |
-| `SCORE-002` | 409 | 모집이 시작돼 루브릭을 바꿀 수 없어요* | 모집이 시작됨 |
-
-- `ruleKey`에는 서버가 계산하는 지표 키만 쓸 수 있습니다.
-
-### SCORE-05 루브릭 확정
-
-`POST /api/v1/contests/{contestId}/rubric/confirm`
-
-권한: 주최자 · 확장 · 성공 200
-
-**응답**
-
-| 필드 | 타입 | null | 설명 |
-|---|---|---|---|
-| `status` | `RubricStatus` |  | `CONFIRMED` |
-| `version` | `Integer` |  | 확정 번호 |
-| `confirmedAt` | `DateTime` |  | 확정 시각 |
-
-**오류**
-
-| 코드 | 상태 | 문구 | 언제 |
-|---|---|---|---|
-| `CONTEST-001` | 404 | 찾을 수 없는 대회예요 | 없는 대회, 남의 대회 |
-| `SCORE-001` | 404 | 아직 루브릭이 없어요* | 루브릭이 없음 |
-| `SCORE-002` | 409 | 모집이 시작돼 루브릭을 바꿀 수 없어요* | 모집이 시작됨 |
-| `SCORE-003` | 400 | 루브릭에 채우지 않은 항목이 있어요* | 체크포인트나 단계가 빠짐. `fieldErrors`에 항목을 담음 |
-
-- 모집이 시작되면 `LOCKED`가 됩니다.
-
-### SCORE-06 AI 채점 결과 목록
-
-`GET /api/v1/contests/{contestId}/scores`
-
-권한: 주최자 · 확장 · 성공 200
-
-**요청**
-
-| 위치 | 이름 | 타입 | 필수 | 설명 |
-|---|---|---|---|---|
-| 쿼리 | `round` | `Round` |  | 기본값 `FINAL` |
-| 쿼리 | `reviewStatus` | `ScoreReviewStatus` |  | 없으면 전체 |
-
-**응답**
-
-| 필드 | 타입 | null | 설명 |
-|---|---|---|---|
-| `teams` | `Object[]` |  | 팀별 결과 |
-| `teams[].teamId` | `Long` |  | 팀 |
-| `teams[].name` | `String` |  | 팀 이름 |
-| `teams[].status` | `ScoreRunStatus` |  | 채점 상태 |
-| `teams[].aiTotalScore` | `BigDecimal` | O | AI 총점 0~100 (참고용). 끝나지 않았으면 null |
-| `teams[].judgeTotalScore` | `Integer` | O | 주최자 심사 점수 합계 |
-| `teams[].reviewNeededCount` | `Integer` |  | 검토가 필요한 기준 수 |
-| `teams[].items` | `Object[]` |  | 기준별 결과 |
-| `teams[].items[].criterionId` | `Long` |  | 평가 기준 |
-| `teams[].items[].name` | `String` |  | 기준 이름 |
-| `teams[].items[].level` | `Integer` | O | 단계 0~4 |
-| `teams[].items[].withheld` | `Boolean` |  | 판단 불가로 점수를 보류했는지 |
-| `teams[].items[].reviewStatus` | `ScoreReviewStatus` |  | 검토 상태 |
-
-**오류**
-
-| 코드 | 상태 | 문구 | 언제 |
-|---|---|---|---|
-| `CONTEST-001` | 404 | 찾을 수 없는 대회예요 | 없는 대회, 남의 대회 |
-
-- AI 점수는 심사 참고용입니다.
-
-### SCORE-07 팀 채점 상세
-
-`GET /api/v1/contests/{contestId}/scores/teams/{teamId}`
-
-권한: 주최자 · 확장 · 성공 200
-
-**요청**
-
-| 위치 | 이름 | 타입 | 필수 | 설명 |
-|---|---|---|---|---|
-| 쿼리 | `round` | `Round` |  | 기본값 `FINAL` |
-
-**응답**
-
-| 필드 | 타입 | null | 설명 |
-|---|---|---|---|
-| `scoreRunId` | `Long` |  | 채점 실행 |
-| `status` | `ScoreRunStatus` |  | 채점 상태 |
-| `rubricVersion` | `Integer` |  | 채점에 쓴 루브릭 번호 |
-| `aiTotalScore` | `BigDecimal` | O | AI 총점 (참고용) |
-| `items` | `Object[]` |  | 기준별 채점 |
-| `items[].scoreItemId` | `Long` |  | 채점 항목 |
-| `items[].criterionId` | `Long` |  | 평가 기준 |
-| `items[].name` | `String` |  | 기준 이름 |
-| `items[].maxScore` | `Integer` |  | 배점 |
-| `items[].level` | `Integer` | O | 단계 0~4 |
-| `items[].aiScore` | `BigDecimal` | O | 배점 × 단계 ÷ 4 |
-| `items[].withheld` | `Boolean` |  | 점수를 보류했는지 |
-| `items[].confidence` | `Confidence` |  | AI 판정 신뢰도 |
-| `items[].rationale` | `String` | O | 판단 근거 |
-| `items[].runLevels` | `Integer[]` |  | 실행별 단계. 예: `[3, 3, 2]` |
-| `items[].reviewStatus` | `ScoreReviewStatus` |  | 검토 상태 |
-| `items[].checkpoints` | `Object[]` |  | 체크포인트 판정 |
-| `items[].checkpoints[].code` | `String` |  | 체크포인트 코드 |
-| `items[].checkpoints[].text` | `String` |  | 체크포인트 문장 |
-| `items[].checkpoints[].result` | `CheckpointResult` |  | 충족 / 일부 / 미충족 / 확인 불가 |
-| `items[].checkpoints[].verified` | `Boolean` |  | 근거가 스냅샷에 있는지 서버가 확인한 결과 |
-| `items[].checkpoints[].evidence` | `Object[]` |  | 근거 |
-| `items[].checkpoints[].evidence[].source` | `String` |  | 자료 종류 |
-| `items[].checkpoints[].evidence[].location` | `String` |  | 위치 |
-| `items[].checkpoints[].evidence[].note` | `String` |  | 설명 |
-| `items[].reviews` | `Object[]` |  | 검토 이력 |
-| `items[].reviews[].action` | `ReviewAction` |  | 확인 / 조정 |
-| `items[].reviews[].beforeLevel` | `Integer` | O | 바꾸기 전 단계 |
-| `items[].reviews[].afterLevel` | `Integer` | O | 바꾼 단계 |
-| `items[].reviews[].reason` | `String` | O | 조정 사유 |
-| `items[].reviews[].reviewedAt` | `DateTime` |  | 검토 시각 |
-| `contributions` | `ContributionInfo[]` |  | 팀원별 참여 기록 |
-| `metrics` | `MetricInfo[]` |  | 규칙 지표 |
-
-**오류**
-
-| 코드 | 상태 | 문구 | 언제 |
-|---|---|---|---|
-| `CONTEST-001` | 404 | 찾을 수 없는 대회예요 | 없는 대회, 남의 대회 |
-| `TEAM-001` | 404 | 찾을 수 없는 팀이에요* | 이 대회에 없는 팀 |
-| `SCORE-004` | 404 | 아직 채점 결과가 없어요* | 채점 결과가 없음 |
-
-### SCORE-08 채점 검토 (확인·조정)
-
-`POST /api/v1/score-items/{scoreItemId}/review`
-
-권한: 주최자 · 확장 · 성공 200
-
-**요청**
-
-| 위치 | 이름 | 타입 | 필수 | 설명 |
-|---|---|---|---|---|
-| 본문 | `action` | `ReviewAction` | O | 확인 / 조정 |
-| 본문 | `afterLevel` | `Integer` |  | 0~4. 조정이면 필수 |
-| 본문 | `reason` | `String` |  | 최대 300자. 조정이면 필수 |
-
-**응답**
-
-| 필드 | 타입 | null | 설명 |
-|---|---|---|---|
-| `scoreItemId` | `Long` |  | 채점 항목 |
-| `level` | `Integer` | O | 검토 후 단계 |
-| `aiScore` | `BigDecimal` | O | 다시 계산한 점수 |
-| `reviewStatus` | `ScoreReviewStatus` |  | `CONFIRMED` 또는 `ADJUSTED` |
-| `reviewedAt` | `DateTime` |  | 검토 시각 |
-| `aiTotalScore` | `BigDecimal` | O | 다시 계산한 총점 |
-
-**오류**
-
-| 코드 | 상태 | 문구 | 언제 |
-|---|---|---|---|
-| `SCORE-004` | 404 | 아직 채점 결과가 없어요* | 없는 채점 항목, 남의 대회 |
-| `SCORE-005` | 409 | 결과 발표 후에는 점수를 조정할 수 없어요* | 결과 발표 일시 이후 |
-
-### SCORE-09 우리 팀 채점 결과
-
-`GET /api/v1/teams/{teamId}/score`
-
-권한: 팀원 (결과 발표 후, 공개 범위 = 참가자) · 확장 2차 · 성공 200
-
-**요청**
-
-| 위치 | 이름 | 타입 | 필수 | 설명 |
-|---|---|---|---|---|
-| 쿼리 | `round` | `Round` |  | 기본값 `FINAL` |
-
-**응답**
-
-| 필드 | 타입 | null | 설명 |
-|---|---|---|---|
-| `criteria` | `Object[]` |  | 기준별 결과. 숫자 점수는 넣지 않음 |
-| `criteria[].name` | `String` |  | 기준 이름 |
-| `criteria[].level` | `Integer` | O | 단계 1~4. 판단 불가면 null |
-| `criteria[].descriptor` | `String` | O | 단계 설명 |
-| `criteria[].metCheckpoints` | `Object[]` |  | 충족한 체크포인트 |
-| `criteria[].metCheckpoints[].text` | `String` |  | 체크포인트 문장 |
-| `criteria[].metCheckpoints[].evidence` | `String[]` |  | 근거 |
-
-**오류**
-
-| 코드 | 상태 | 문구 | 언제 |
-|---|---|---|---|
-| `TEAM-001` | 404 | 찾을 수 없는 팀이에요* | 없는 팀, 내가 속하지 않은 팀 |
-| `FEEDBACK-001` | 403 | 결과 발표 후에 볼 수 있어요* | 결과 발표 전 |
-| `SCORE-006` | 403 | 채점 결과를 공개하지 않는 대회예요* | 공개 범위가 `HOST_ONLY`인 대회 |
-| `SCORE-004` | 404 | 아직 채점 결과가 없어요* | 채점 결과가 없음 |
-
-- 공개 정책은 정하지 않았습니다(Q10).
-
-### SCORE-10 채점 보정 지표
-
-`GET /api/v1/admin/scoring/calibration`
-
-권한: 운영자 · 확장 · 성공 200
-
-**요청**
-
-| 위치 | 이름 | 타입 | 필수 | 설명 |
-|---|---|---|---|---|
-| 쿼리 | `contestId` | `Long` |  | 없으면 전체 대회 |
-| 쿼리 | `criterionId` | `Long` |  | 없으면 전체 기준 |
-
-**응답**
-
-| 필드 | 타입 | null | 설명 |
-|---|---|---|---|
-| `items` | `Object[]` |  | 기준별 지표 |
-| `items[].contestId` | `Long` |  | 대회 |
-| `items[].criterionId` | `Long` |  | 평가 기준 |
-| `items[].criterionName` | `String` |  | 기준 이름 |
-| `items[].sampleCount` | `Integer` |  | 주최자 점수가 있는 팀 수 |
-| `items[].exactAgreement` | `BigDecimal` |  | 단계가 같은 비율 0~1 |
-| `items[].adjacentAgreement` | `BigDecimal` |  | 단계 차이가 1 이하인 비율 0~1 |
-| `items[].computedAt` | `DateTime` |  | 계산 시각 |
-
-- 운영자 인증 방식은 정하지 않았습니다(Q2).
-
-## 15. Enum
+## 12. Enum
 
 이 문서의 요청·응답에 나오는 값입니다. **새로 만든 것**은 엑셀의 Enum 시트에 없던 화면용 값이라 확정이 필요합니다.
 
@@ -3159,20 +2426,7 @@ AI가 읽은 링크.
 | `FeedbackPartStatus` | `COMPLETED` 완료, `NO_READABLE_LINK` 읽을 수 있는 링크 없음 |
 | `ReadStatus` | `READ` 읽음, `PRIVATE` 비공개, `ERROR` 오류, `NOT_TARGET` 대상 아님 |
 | `AwardResultType` | `AWARDED` 수상, `NO_AWARD` 수상 없음(확정), `HOST_UNCONFIRMED` 주최자 미확정 |
-| `StepStatus` | `PENDING` 대기, `RUNNING` 실행 중, `DONE` 완료, `FAILED` 실패 |
-| `ScoreVisibility` | `HOST_ONLY` 주최자만, `PARTICIPANTS` 참가자에게 기준별 단계 공개 |
-| `Provider` | `GITHUB` GitHub, `FIGMA` Figma |
-| `AccountLinkStatus` | `ACTIVE` 정상, `EXPIRED` 재인증 필요, `REVOKED` 해제 |
-| `InstallationStatus` | `ACTIVE` 정상, `SUSPENDED` 일시 중지, `REMOVED` 제거 |
-| `SnapshotSourceType` | `GITHUB_REPO` GitHub 저장소, `FIGMA_FILE` Figma 파일, `GOOGLE_DOC` Google 문서, `GOOGLE_SHEET` Google 시트, `GOOGLE_SLIDE` Google 슬라이드 |
-| `SnapshotStatus` | `PENDING` 대기, `CAPTURED` 수집 완료, `PRIVATE` 비공개, `ERROR` 오류 |
-| `RubricStatus` | `DRAFT` 초안, `CONFIRMED` 확정, `LOCKED` 잠금(모집 시작 후) |
-| `CheckpointJudge` | `RULE` 서버 규칙, `AI` AI, `RULE_AI` 둘 다 |
-| `RubricSource` | `TEMPLATE` 기본 루브릭, `AI_DRAFT` AI 초안, `HOST` 주최자 작성 |
-| `ScoreRunStatus` | `PENDING` 대기, `RUNNING` 실행 중, `DONE` 완료, `FAILED` 실패, `NEEDS_REVIEW` 검토 필요 |
-| `Confidence` | `HIGH` 높음, `MEDIUM` 보통, `LOW` 낮음 |
-| `ScoreReviewStatus` | `NONE` 검토 불필요, `NEEDED` 검토 필요, `CONFIRMED` 확인, `ADJUSTED` 조정 |
-| `ReviewAction` | `CONFIRM` 확인, `ADJUST` 조정 |
+| `StepStatus` | `PENDING` 대기, `RUNNING` 실행 중, `DONE` 완료, `FAILED` 실패, `CANCELED` 취소 |
 
 ### 새로 만든 것
 
@@ -3191,11 +2445,10 @@ AI가 읽은 링크.
 | `ChangeResult` | `APPLIED` 반영됨, `PARTIAL` 일부 반영, `NOT_APPLIED` 반영 안 됨 |
 | `JudgeSort` | `TEAM_NAME` 팀 이름순, `LAST_SAVED` 최종 저장 시각순, `TOTAL_SCORE` 심사 점수 합계순 |
 | `ExcludeReason` | `NOT_SUBMITTED` 최종 미제출, `FORFEITED` 팀 포기 |
-| `CheckpointResult` | `MET` 충족, `PARTIAL` 일부, `NOT_MET` 미충족, `UNKNOWN` 확인 불가 |
 
-## 16. 오류 코드 모음
+## 13. 오류 코드 모음
 
-`{패키지}ErrorCode` Enum의 이름과 번호로 쓸 제안입니다. 문구 끝의 `*`는 기능정의서에 없는 문구입니다.
+`{패키지}ErrorCode` Enum의 이름과 번호로 쓸 제안입니다. 문구 끝의 `*`는 기능정의서에 없는 문구입니다. `USER-002`는 후순위인 금칙어 검사에 쓰려고 비워 두었습니다.
 
 | 코드 | 상태 | 이름 | 문구 |
 |---|---|---|---|
@@ -3213,7 +2466,6 @@ AI가 읽은 링크.
 | `AUTH-012` | 400 | `REQUIRED_TERMS_NOT_AGREED` | 필수 약관에 모두 동의해주세요* |
 | `AUTH-013` | 400 | `RESET_LINK_INVALID` | 링크가 만료되었어요. 다시 요청해주세요 |
 | `USER-001` | 403 | `PROFILE_REQUIRED` | 프로필을 먼저 설정해주세요 |
-| `USER-002` | 400 | `NICKNAME_BANNED` | 사용할 수 없는 닉네임이에요 |
 | `USER-003` | 409 | `NICKNAME_DUPLICATED` | 이미 사용 중인 닉네임이에요 |
 | `USER-004` | 409 | `NICKNAME_CHANGE_TOO_SOON` | M월 D일부터 바꿀 수 있어요 |
 | `USER-005` | 409 | `PROFILE_ALREADY_COMPLETED` | 이미 프로필을 설정했어요* |
@@ -3233,7 +2485,6 @@ AI가 읽은 링크.
 | `CONTEST-011` | 409 | `CONTEST_CANCEL_NOT_ALLOWED` | 모집이 끝난 대회는 취소할 수 없어요* |
 | `CONTEST-012` | 429 | `NOTICE_DAILY_LIMIT_EXCEEDED` | 공지는 하루 3회까지 보낼 수 있어요* |
 | `CONTEST-013` | 409 | `NOTICE_NOT_ALLOWED` | 종료되거나 취소된 대회에는 공지를 쓸 수 없어요* |
-| `CONTEST-014` | 409 | `RUBRIC_NOT_CONFIRMED` | 루브릭을 확정해야 게시할 수 있어요* |
 | `APPLY-001` | 403 | `OWN_CONTEST` | 내가 연 대회에는 신청할 수 없어요 |
 | `APPLY-002` | 403 | `APPLY_RESTRICTED` | 신청 제한 중이에요 (M월 D일 HH:MM까지) |
 | `APPLY-003` | 403 | `INVITE_CODE_REQUIRED` | 초대 코드를 먼저 입력해주세요 |
@@ -3283,20 +2534,6 @@ AI가 읽은 링크.
 | `JUDGE-006` | 400 | `AWARD_TEAM_DUPLICATED` | 한 팀은 수상 항목 1개에만 넣을 수 있어요* |
 | `JUDGE-007` | 409 | `AWARD_CLOSED` | 결과 발표 후에는 수상을 바꿀 수 없어요* |
 | `JUDGE-008` | 400 | `AWARD_EMPTY` | 수상 항목을 추가하거나 수상 없음을 선택해주세요* |
-| `INTEG-001` | 409 | `EXTERNAL_ACCOUNT_IN_USE` | 다른 사용자에게 연결된 계정이에요* |
-| `INTEG-002` | 400 | `OAUTH_FAILED` | 계정을 연결하지 못했어요. 다시 시도해주세요* |
-| `INTEG-003` | 404 | `ACCOUNT_LINK_NOT_FOUND` | 연결된 계정이 없어요* |
-| `INTEG-004` | 403 | `INSTALLATION_NOT_OWNED` | 본인이 설치한 GitHub App만 등록할 수 있어요* |
-| `INTEG-005` | 409 | `REPOSITORY_ALREADY_LINKED` | 이미 연동한 저장소예요* |
-| `INTEG-006` | 401 | `WEBHOOK_SIGNATURE_INVALID` | 서명이 맞지 않아요* |
-| `ANALYSIS-001` | 404 | `SNAPSHOT_NOT_FOUND` | 아직 수집된 산출물이 없어요* |
-| `ANALYSIS-002` | 409 | `RECAPTURE_NOT_ALLOWED` | 수집에 실패한 산출물만 다시 수집할 수 있어요* |
-| `SCORE-001` | 404 | `RUBRIC_NOT_FOUND` | 아직 루브릭이 없어요* |
-| `SCORE-002` | 409 | `RUBRIC_LOCKED` | 모집이 시작돼 루브릭을 바꿀 수 없어요* |
-| `SCORE-003` | 400 | `RUBRIC_INCOMPLETE` | 루브릭에 채우지 않은 항목이 있어요* |
-| `SCORE-004` | 404 | `SCORE_NOT_FOUND` | 아직 채점 결과가 없어요* |
-| `SCORE-005` | 409 | `SCORE_REVIEW_CLOSED` | 결과 발표 후에는 점수를 조정할 수 없어요* |
-| `SCORE-006` | 403 | `SCORE_NOT_PUBLIC` | 채점 결과를 공개하지 않는 대회예요* |
 
 ## 부록 A. 설계와 다르게 적은 부분
 
@@ -3315,7 +2552,6 @@ AI가 읽은 링크.
 | SUB-04 | 바뀐 항목 | 없음 | 내용을 저장하지 않아 알 수 없음 |
 | FEEDBACK-01 | `status`에 '미제출' | `submitted` 추가 | `FeedbackStatus`에 미제출이 없음 |
 | JUDGE-02 | 제출물과 이탈 기록 | 저장한 점수·메모 추가 | 다시 불러올 API가 없음 |
-| SCORE-10 | `criterion` | `criterionId` | 이름 규칙(`~Id`)에 맞춤 |
 
 협업 규약 6.4의 예시에는 `CONTEST-003`의 문구가 '모집 기간이 끝나 신청할 수 없어요.'로 적혀 있습니다. 이 문서는 기능정의서의 '모집 기간이 아니에요'를 따랐습니다. 모집 시작 전에도 나오는 오류이기 때문입니다.
 
@@ -3323,14 +2559,11 @@ AI가 읽은 링크.
 
 | 번호 | 내용 | 영향을 받는 API |
 |---|---|---|
-| Q1 | 로그인 상태를 세션 쿠키로 줄지 토큰으로 줄지. 토큰이면 AUTH-01·AUTH-06 응답에 토큰 필드가 생김 | 로그인이 필요한 모든 API |
-| Q2 | 운영자를 어떻게 확인할지. 엔티티에 운영자 역할이 없음 | TEAM-13, ANALYSIS-04, SCORE-10 |
+| Q2 | 운영자를 어떻게 확인할지. 엔티티에 운영자 역할이 없음 | TEAM-13 |
 | Q3 | 중간 피드백을 마감 때 자동으로 만들지, Figma처럼 요청할 때 만들지. 이 문서는 기능정의서(자동)를 따름 (Figma 대조 A-1) | SUB-01, SUB-02, SUB-05, FEEDBACK-01 |
 | Q4 | 수상 항목을 주최자가 자유롭게 정할지, Figma처럼 정해진 세 가지로 할지. 이 문서는 기능정의서(자유)를 따름 (Figma 대조 A-2) | JUDGE-05, JUDGE-06 |
 | Q5 | 찜을 토글 하나로 둘지 PUT/DELETE로 나눌지. 토글은 같은 요청이 두 번 가면 결과가 뒤집힘 | CONTEST-04 |
 | Q6 | 미니 해커톤과 리디자인 챌린지 템플릿의 기본값 | CONTEST-08 |
 | Q7 | 오류 번호와 `*` 표시 문구 확정 | 모든 API |
 | Q8 | 링크 확인에 팀을 받을지, 로그인한 사용자면 모두 허용할지. 지금 경로로는 팀원인지 알 수 없음 | SUB-03 |
-| Q9 | OAuth 콜백을 JSON으로 끝낼지, 프론트 화면으로 이동시킬지 | INTEG-03 |
-| Q10 | 채점 결과를 참가자에게 공개할지 | SCORE-09 |
-| Q11 | 관심 파트를 고른 뒤 다시 비울 수 있게 할지. PATCH에서 `null`은 '그대로 둠'이라 지금은 비울 수 없음 | USER-04 |
+| Q9 | 관심 파트를 고른 뒤 다시 비울 수 있게 할지. PATCH에서 `null`은 '그대로 둠'이라 지금은 비울 수 없음 | USER-04 |
