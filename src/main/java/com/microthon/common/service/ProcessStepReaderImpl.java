@@ -24,7 +24,7 @@ public class ProcessStepReaderImpl implements ProcessStepReader {
 
   @Override
   public List<ProcessStepSummary> getSteps(Long contestId) {
-    // DB에는 Enum이 문자열이라 이름순이 되므로 여기서 정렬
+    // DB에서는 Enum이 이름순으로 정렬되므로 여기서 정렬
     return processStepRepository.findByContestId(contestId).stream()
         .sorted(ORDER)
         .map(ProcessStepReaderImpl::toSummary)

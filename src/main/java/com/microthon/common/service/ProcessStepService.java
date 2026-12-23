@@ -11,7 +11,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** 실행기가 단계의 상태를 바꿀 때 씁니다. 단계를 실행하는 동안 DB를 잡고 있지 않도록 메서드마다 따로 커밋합니다. */
+/** 단계의 상태 변경. 메서드마다 따로 커밋 */
 @Service
 @Transactional
 @RequiredArgsConstructor
@@ -41,9 +41,9 @@ public class ProcessStepService {
   }
 
   /**
-   * 단계를 '실행 중'으로 바꿉니다. 행을 잠그고 다시 확인하므로 서버가 여러 대여도 한 곳만 성공합니다.
+   * 단계를 잠그고 실행 중으로 변경. 여러 서버 중 한 곳만 성공
    *
-   * @return 몇 번째 시도인지. 지금 실행하면 안 되면 빈 값
+   * @return 시도 횟수. 실행할 수 없으면 빈 값
    */
   public OptionalInt start(Long stepId) {
     LocalDateTime now = LocalDateTime.now(clock);
@@ -75,7 +75,7 @@ public class ProcessStepService {
         .orElse(false);
   }
 
-  /** 기준 시각이 지나 보낼 필요가 없어진 알림을 끝냅니다. 모두 실패한 기록은 남깁니다. */
+  /** 기준 시각이 지난 알림을 취소 */
   public void cancel(Long stepId) {
     processStepRepository
         .findByIdForUpdate(stepId)

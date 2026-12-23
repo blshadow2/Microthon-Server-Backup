@@ -4,7 +4,7 @@ import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 
-/** 여러 API에서 나오는 공통 오류. 번호는 HTTP 상태와 같습니다. */
+/** 공통 오류 코드 */
 @Getter
 @RequiredArgsConstructor
 public enum CommonErrorCode implements ErrorCode {
@@ -20,7 +20,7 @@ public enum CommonErrorCode implements ErrorCode {
   private final HttpStatus status;
   private final String message;
 
-  /** 스프링이 정한 HTTP 상태를 공통 오류로 바꿉니다. 405는 404로, 그 밖에 표에 없는 4xx(406, 415 등)는 400으로 묶습니다. */
+  /** HTTP 상태를 공통 오류로 변환. 405는 404로, 표에 없는 4xx는 400으로 묶음 */
   static CommonErrorCode fromStatus(int status) {
     return switch (status) {
       case 401 -> UNAUTHENTICATED;

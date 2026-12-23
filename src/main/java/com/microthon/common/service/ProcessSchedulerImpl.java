@@ -42,7 +42,7 @@ public class ProcessSchedulerImpl implements ProcessScheduler {
     for (ProcessStepHandler handler : getHandlers(processType)) {
       ProcessStep step = steps.get(handler.stepNo());
       if (step == null) {
-        // 등록할 때 이미 지난 시각이라 빠진 알림이 새 일정에서는 필요할 수 있음
+        // 시각이 지나 빠졌던 알림이 새 일정에서는 필요할 수 있음
         create(handler, contestId, round, baseAt);
       } else if (step.isWaiting() && isTooLate(handler, baseAt)) {
         processStepRepository.delete(step);
@@ -81,7 +81,7 @@ public class ProcessSchedulerImpl implements ProcessScheduler {
             baseAt.minus(handler.beforeBase())));
   }
 
-  /** 마감 전 알림은 보낼 시각이 이미 지났으면 보내지 않습니다. 순서대로 하는 처리는 늦어도 실행합니다. */
+  /** 보낼 시각이 이미 지난 알림인지 확인 */
   private boolean isTooLate(ProcessStepHandler handler, LocalDateTime baseAt) {
     return handler.independent()
         && baseAt.minus(handler.beforeBase()).isBefore(LocalDateTime.now(clock));

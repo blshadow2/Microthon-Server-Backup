@@ -19,11 +19,7 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import tools.jackson.databind.json.JsonMapper;
 
-/**
- * 로그인이 필요한 경로를 정합니다. 여기에 없는 경로는 모두 로그인이 필요합니다.
- *
- * <p>팀장, 주최자 같은 권한은 각 패키지의 서비스가 확인합니다.
- */
+/** 경로별 로그인 설정. 여기에 없는 경로는 로그인 필요 */
 @Configuration
 public class SecurityConfig {
 
@@ -42,9 +38,7 @@ public class SecurityConfig {
     boolean local = environment.acceptsProfiles(Profiles.of("local"));
 
     return http.cors(Customizer.withDefaults())
-        // CSRF 토큰 대신 두 가지로 막음. 하나라도 풀면 CSRF 토큰을 켜야 함
-        // 1. 세션 쿠키가 SameSite=Lax라 다른 사이트가 보낸 POST에는 쿠키가 붙지 않음
-        // 2. 허용하지 않은 Origin의 요청은 CORS 필터가 본 처리 전에 403으로 거절함
+        // CSRF는 SameSite=Lax 쿠키와 CORS의 Origin 검사로 막음
         .csrf(AbstractHttpConfigurer::disable)
         .formLogin(AbstractHttpConfigurer::disable)
         .httpBasic(AbstractHttpConfigurer::disable)
@@ -56,7 +50,7 @@ public class SecurityConfig {
             exceptions.authenticationEntryPoint(errorHandler).accessDeniedHandler(errorHandler))
         .addFilterBefore(
             new LoginTokenFilter(loginUserResolvers), UsernamePasswordAuthenticationFilter.class)
-        // 사용자별로 세야 하므로 로그인을 확인한 뒤에 둠
+        // 사용자별로 세려고 로그인 확인 뒤에 둠
         .addFilterAfter(
             new RequestLimitFilter(properties.requestLimitPerMinute(), clock, errorHandler),
             LoginTokenFilter.class)
@@ -72,7 +66,7 @@ public class SecurityConfig {
                   API + "/auth/password-reset",
                   API + "/auth/password-reset/{token}")
               .permitAll();
-          // /contests/** 로 열면 신청자 표와 심사 화면까지 공개되므로 한 단계만 엶
+          // 하위 경로(신청자 표, 심사 화면)는 공개하지 않음
           requests
               .requestMatchers(
                   HttpMethod.GET,
@@ -88,14 +82,14 @@ public class SecurityConfig {
                 .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**")
                 .permitAll();
           }
-          // 운영자를 확인할 방법이 정해질 때까지 모두 거부
+          // 운영자 확인 방법이 정해질 때까지 모두 거부
           requests.requestMatchers(API + "/admin/**").denyAll();
           requests.anyRequest().authenticated();
         })
         .build();
   }
 
-  /** 비밀번호 해시. 결과 앞에 방식 이름이 붙어({@code {bcrypt}...}) 나중에 방식을 바꿀 수 있습니다. */
+  /** 비밀번호 해시 */
   @Bean
   public PasswordEncoder passwordEncoder() {
     return PasswordEncoderFactories.createDelegatingPasswordEncoder();

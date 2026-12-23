@@ -36,15 +36,7 @@ import org.apache.hc.core5.util.Timeout;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
-/**
- * 사용자가 넣은 주소에 안전하게 접속합니다. 외부 링크는 꼭 이 클래스로만 접속합니다.
- *
- * <ul>
- *   <li>내부 주소는 막고, {@link ExternalAddressPolicy}가 검사한 바로 그 IP로 접속합니다. 검사한 뒤 도메인의 IP를 바꿔도 소용없습니다.
- *   <li>리다이렉트는 3번까지 직접 따라가며 매번 다시 검사합니다.
- *   <li>전체 5초, 본문 5MB까지만 받습니다.
- * </ul>
- */
+/** 외부 링크 접속. 내부 주소를 막고 리다이렉트 3번, 5초, 5MB로 제한 */
 @Component
 class ExternalLinkClient {
 
@@ -62,7 +54,7 @@ class ExternalLinkClient {
   private final Duration timeLimit;
   private final CloseableHttpClient httpClient;
 
-  /** 도메인 조회와 느린 본문까지 합쳐 제한 시간을 지키려고 따로 실행합니다. */
+  /** 전체 제한 시간을 지키기 위한 별도 실행 */
   private final ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
 
   @Autowired
@@ -76,12 +68,12 @@ class ExternalLinkClient {
     this.httpClient = createHttpClient(policy, Timeout.of(timeLimit));
   }
 
-  /** 상태 코드만 확인합니다. 본문은 받지 않습니다. */
+  /** 상태 코드만 확인 */
   int getStatus(String url) {
     return execute(url, (uri, response) -> response.getCode());
   }
 
-  /** 본문까지 받습니다. 5MB를 넘으면 앞부분만 받습니다. */
+  /** 본문까지 조회. 5MB를 넘으면 앞부분만 받음 */
   ExternalLinkResponse get(String url) {
     return execute(url, ExternalLinkClient::readBody);
   }
@@ -107,7 +99,7 @@ class ExternalLinkClient {
           ? cause
           : new ExternalLinkException(Reason.FAILED, e.getCause());
     } finally {
-      // 끝났으면 아무 일도 하지 않음. 시간이 넘었으면 접속을 끊음
+      // 시간이 넘었으면 접속 끊기
       result.cancel(true);
       HttpGet request = current.get();
       if (request != null) {
@@ -136,7 +128,7 @@ class ExternalLinkClient {
       } catch (IllegalArgumentException e) {
         throw new ExternalLinkException(Reason.FAILED, e);
       } finally {
-        // 그냥 닫으면 남은 본문을 끝까지 받으므로 연결부터 끊음
+        // 남은 본문을 받지 않도록 연결부터 끊음
         request.cancel();
         closeQuietly(response);
       }
@@ -161,7 +153,7 @@ class ExternalLinkClient {
         truncated);
   }
 
-  /** 한글 도메인과 한글 경로를 접속할 수 있는 형태로 바꿉니다. 검사는 바꾼 주소로 합니다. */
+  /** 한글 도메인과 경로를 접속할 수 있는 형태로 변환 */
   static URI parse(String url) {
     try {
       URI uri = URI.create(url.strip());
@@ -230,12 +222,12 @@ class ExternalLinkClient {
     T read(URI uri, ClassicHttpResponse response) throws IOException;
   }
 
-  /** HTTP 클라이언트는 여기에서 받은 IP로만 접속하므로, 검사한 IP와 접속하는 IP가 같습니다. */
+  /** 검사한 IP로만 접속하게 함 */
   private record PolicyDnsResolver(ExternalAddressPolicy policy) implements DnsResolver {
 
     @Override
     public InetAddress[] resolve(String host) throws UnknownHostException {
-      // HTTP 클라이언트가 한글 도메인을 한글로 되돌려 넘기므로 다시 바꿈
+      // 클라이언트가 한글로 되돌린 도메인을 다시 변환
       return policy.resolve(IDN.toASCII(host));
     }
 

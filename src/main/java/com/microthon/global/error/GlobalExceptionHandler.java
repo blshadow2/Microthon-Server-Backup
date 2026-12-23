@@ -24,7 +24,7 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 import tools.jackson.core.JacksonException;
 
-/** 모든 예외를 {@link ErrorResponse}로 바꿉니다. 컨트롤러와 서비스는 예외를 잡지 않고 던지기만 합니다. */
+/** 예외를 오류 응답으로 변환 */
 @Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
@@ -38,7 +38,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         .body(ErrorResponse.from(exception));
   }
 
-  /** 두 사람이 동시에 저장해 커밋할 때 version이 어긋난 경우 */
+  /** 동시에 수정해 version이 어긋난 경우 */
   @ExceptionHandler(ObjectOptimisticLockingFailureException.class)
   public ResponseEntity<Object> handleVersionConflict() {
     return toResponse(CommonErrorCode.VERSION_CONFLICT, List.of());
@@ -60,7 +60,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     return toResponse(CommonErrorCode.INTERNAL_ERROR, List.of());
   }
 
-  /** 요청 본문(@RequestBody)이나 묶음 파라미터(@ModelAttribute) 검증 실패 */
+  /** 본문, 묶음 파라미터 검증 실패 */
   @Override
   protected ResponseEntity<Object> handleMethodArgumentNotValid(
       MethodArgumentNotValidException exception,
@@ -74,7 +74,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     return toResponse(CommonErrorCode.INVALID_INPUT, fieldErrors);
   }
 
-  /** 메서드 파라미터에 직접 붙인 제약(@RequestParam @Min 등) 검증 실패 */
+  /** 개별 파라미터 검증 실패 */
   @Override
   protected ResponseEntity<Object> handleHandlerMethodValidationException(
       HandlerMethodValidationException exception,
@@ -100,7 +100,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     return toResponse(CommonErrorCode.INVALID_INPUT, fieldErrors);
   }
 
-  /** JSON 형식 오류, 없는 Enum 값. 어느 항목인지 알 수 있으면 함께 알려 줍니다. */
+  /** JSON 형식 오류, 없는 Enum 값 */
   @Override
   protected ResponseEntity<Object> handleHttpMessageNotReadable(
       HttpMessageNotReadableException exception,
@@ -139,7 +139,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         List.of(new FieldMessage(exception.getParameterName(), REQUIRED)));
   }
 
-  /** 위에서 따로 다루지 않은 스프링 MVC 예외(없는 경로, 지원하지 않는 메서드 등)도 같은 형식으로 바꿉니다. */
+  /** 그 밖의 스프링 MVC 예외 */
   @Override
   protected ResponseEntity<Object> handleExceptionInternal(
       Exception exception,
@@ -161,11 +161,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
   }
 
   private static FieldMessage toFieldMessage(ObjectError objectError) {
-    // 클래스에 붙인 제약(시작일과 종료일 비교 등)은 항목 이름이 없음
+    // 클래스에 붙인 제약은 항목 이름이 없음
     if (!(objectError instanceof FieldError error)) {
       return new FieldMessage("", objectError.getDefaultMessage());
     }
-    // 쿼리 값을 숫자나 Enum으로 바꾸지 못하면 기본 문구에 클래스 이름이 드러나므로 바꿔서 보냅니다
+    // 변환 실패의 기본 문구에는 클래스 이름이 드러나므로 바꿈
     return new FieldMessage(
         error.getField(), error.isBindingFailure() ? INVALID_VALUE : error.getDefaultMessage());
   }

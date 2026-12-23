@@ -1,6 +1,6 @@
 package com.microthon.global.type;
 
-/** 링크 내용을 읽은 결과. */
+/** 링크 읽기 결과 */
 public enum ReadStatus {
   READ,
   PRIVATE,

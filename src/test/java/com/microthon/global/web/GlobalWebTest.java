@@ -63,7 +63,7 @@ class GlobalWebTest {
 
   @Autowired private MockMvc mockMvc;
 
-  // ---------------------------------------------------------------- 로그인과 권한
+  // 로그인과 권한
 
   @ParameterizedTest
   @DisplayName("공개 API는 로그인 없이 부를 수 있다")
@@ -141,7 +141,7 @@ class GlobalWebTest {
         .andExpect(header().string("Access-Control-Allow-Credentials", "true"));
   }
 
-  // ---------------------------------------------------------------- 오류 응답
+  // 오류 응답
 
   @ParameterizedTest
   @DisplayName("예외를 정해진 상태와 코드로 바꾼다")
@@ -286,7 +286,7 @@ class GlobalWebTest {
         .andExpect(jsonPath("$.fieldErrors[0].field").value(field));
   }
 
-  // ---------------------------------------------------------------- 요청 값 변환
+  // 요청 값 변환
 
   @Test
   @DisplayName("문자열 앞뒤 공백을 지우고 비밀번호는 그대로 둔다. 이모지 1개는 1자로 센다")

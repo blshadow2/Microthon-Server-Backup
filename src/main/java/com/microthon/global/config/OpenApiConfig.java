@@ -9,7 +9,7 @@ import io.swagger.v3.oas.models.security.SecurityScheme;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-/** API 문서. local 프로필에서 /swagger-ui/index.html로 봅니다. */
+/** API 문서 설정 */
 @Configuration
 public class OpenApiConfig {
 

@@ -18,11 +18,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-/**
- * 최근 1분 동안 보낸 요청이 정한 수를 넘으면 COMMON-429로 막습니다. 막힌 요청은 세지 않습니다.
- *
- * <p>로그인했으면 사용자별로, 아니면 IP별로 셉니다. 횟수는 이 서버의 메모리에만 있으므로 서버를 여러 대로 늘리면 함께 쓰는 저장소로 바꿔야 합니다.
- */
+/** 1분 요청 제한. 로그인하면 사용자별, 아니면 IP별로 이 서버의 메모리에서 셈 */
 @RequiredArgsConstructor
 class RequestLimitFilter extends OncePerRequestFilter {
 
@@ -33,12 +29,12 @@ class RequestLimitFilter extends OncePerRequestFilter {
   private final Clock clock;
   private final SecurityErrorHandler errorHandler;
 
-  /** 사용자마다 최근 1분 동안 요청한 시각 */
+  /** 최근 1분 동안의 요청 시각 */
   private final ConcurrentMap<String, Deque<Long>> requestTimes = new ConcurrentHashMap<>();
 
   private final AtomicLong nextCleanupAt = new AtomicLong();
 
-  /** 로드밸런서가 자주 부르는 상태 확인은 세지 않습니다. */
+  /** 상태 확인은 제외 */
   @Override
   protected boolean shouldNotFilter(HttpServletRequest request) {
     return HEALTH_PATH.equals(request.getRequestURI());
@@ -63,7 +59,7 @@ class RequestLimitFilter extends OncePerRequestFilter {
 
   private boolean tryAcquire(String key, long now) {
     boolean[] acquired = new boolean[1];
-    // compute는 같은 키를 한 번에 하나씩 처리하므로 동시에 온 요청도 정확히 셈
+    // compute로 동시 요청도 정확히 셈
     requestTimes.compute(
         key,
         (ignored, previous) -> {
@@ -80,7 +76,7 @@ class RequestLimitFilter extends OncePerRequestFilter {
     return acquired[0];
   }
 
-  /** 다시 오지 않는 사용자의 기록이 쌓이지 않도록 1분에 한 번 지웁니다. */
+  /** 오래된 기록을 1분마다 삭제 */
   private void removeOldKeys(long now) {
     long cleanupAt = nextCleanupAt.get();
     if (now < cleanupAt || !nextCleanupAt.compareAndSet(cleanupAt, now + WINDOW_MILLIS)) {

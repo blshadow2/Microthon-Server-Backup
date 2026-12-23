@@ -6,7 +6,7 @@ import org.springframework.context.annotation.Bean;
 import org.testcontainers.mysql.MySQLContainer;
 import org.testcontainers.utility.DockerImageName;
 
-/** 테스트용 MySQL. compose.yaml과 같은 이미지 버전을 씁니다. */
+/** 테스트용 MySQL */
 @TestConfiguration(proxyBeanMethods = false)
 public class TestcontainersConfiguration {
 

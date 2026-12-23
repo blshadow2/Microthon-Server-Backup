@@ -11,11 +11,7 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.stereotype.Component;
 
-/**
- * 각 패키지가 만든 {@link ProcessStepHandler}를 처리 종류와 단계 번호로 찾습니다.
- *
- * <p>핸들러는 contest처럼 예약을 등록하는 서비스를 쓸 수 있습니다. 생성자로 바로 받으면 순환 참조가 되므로 앱이 다 만들어진 뒤에 모읍니다.
- */
+/** 핸들러를 처리 종류와 단계 번호로 찾음. 순환 참조를 피하려고 앱이 시작된 뒤에 모음 */
 @Component
 class ProcessStepHandlers implements SmartInitializingSingleton {
 
@@ -26,7 +22,7 @@ class ProcessStepHandlers implements SmartInitializingSingleton {
     this.provider = provider;
   }
 
-  /** 단계 번호가 겹치거나 1보다 작으면 앱이 시작되지 않습니다. */
+  /** 단계 번호가 잘못되면 앱 시작 실패 */
   @Override
   public void afterSingletonsInstantiated() {
     handlers =

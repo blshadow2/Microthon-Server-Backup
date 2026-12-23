@@ -5,7 +5,7 @@ import com.microthon.global.type.ReadStatus;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
-/** 외부에 접속하지 않는 가짜 구현. 실제 구현을 올릴 때 지웁니다. local 밖에서는 이 빈을 쓰는 앱이 시작되지 않습니다. */
+/** 링크 읽기의 가짜 구현 (local 전용) */
 @Component
 @Profile("local")
 public class StubLinkContentReader implements LinkContentReader {

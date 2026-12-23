@@ -8,7 +8,7 @@ import tools.jackson.databind.ValueDeserializer;
 import tools.jackson.databind.deser.jdk.StringDeserializer;
 import tools.jackson.databind.deser.std.StdScalarDeserializer;
 
-/** JSON 문자열의 앞뒤 공백을 지웁니다. {@link KeepWhitespace}가 붙은 필드는 그대로 둡니다. */
+/** JSON 문자열의 앞뒤 공백 제거 */
 @JacksonComponent
 public class StringTrimDeserializer extends StdScalarDeserializer<String> {
 

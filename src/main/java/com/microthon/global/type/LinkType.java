@@ -5,7 +5,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 
-/** 산출물 링크 종류. {@link #OTHER}는 AI가 읽지 않고 주최자만 봅니다. */
+/** 산출물 링크 종류. OTHER는 AI가 읽지 않음 */
 public enum LinkType {
   GITHUB,
   GOOGLE_DOCS,
@@ -14,7 +14,7 @@ public enum LinkType {
   FIGMA,
   OTHER;
 
-  /** 주소만 보고 종류를 판별합니다. 접속하지 않으며, 올바르지 않은 주소는 {@link #OTHER}입니다. */
+  /** 주소로 링크 종류 판별 */
   public static LinkType from(String url) {
     URI uri = parse(url);
     if (uri == null || uri.getHost() == null || !isHttp(uri.getScheme())) {
@@ -23,7 +23,7 @@ public enum LinkType {
     List<String> segments = pathSegments(uri);
     String first = segments.isEmpty() ? "" : segments.getFirst();
     return switch (uri.getHost().toLowerCase(Locale.ROOT)) {
-      // 소유자만 있는 주소는 저장소가 아니므로 OTHER
+      // 저장소가 아닌 주소는 OTHER
       case "github.com", "www.github.com" -> segments.size() >= 2 ? GITHUB : OTHER;
       case "docs.google.com" -> fromGooglePath(first);
       case "figma.com", "www.figma.com" -> isFigmaFile(first, segments.size()) ? FIGMA : OTHER;

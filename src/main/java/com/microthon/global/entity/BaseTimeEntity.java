@@ -6,7 +6,7 @@ import java.time.LocalDateTime;
 import lombok.Getter;
 import org.springframework.data.annotation.LastModifiedDate;
 
-/** ERD에 createdAt과 updatedAt이 모두 있는 엔티티가 상속합니다. */
+/** 생성·수정 시각이 있는 엔티티의 부모 */
 @Getter
 @MappedSuperclass
 public abstract class BaseTimeEntity extends BaseCreatedTimeEntity {

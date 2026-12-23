@@ -14,7 +14,7 @@ import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.access.AccessDeniedHandler;
 import tools.jackson.databind.json.JsonMapper;
 
-/** 컨트롤러에 닿기 전에 막힌 요청(401, 403)도 다른 오류와 같은 형식으로 응답합니다. */
+/** 필터에서 막힌 요청의 오류 응답 */
 @RequiredArgsConstructor
 class SecurityErrorHandler implements AuthenticationEntryPoint, AccessDeniedHandler {
 

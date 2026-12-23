@@ -8,7 +8,7 @@ import lombok.Getter;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
-/** ERD에 createdAt만 있는 엔티티가 상속합니다. */
+/** 생성 시각만 있는 엔티티의 부모 */
 @Getter
 @MappedSuperclass
 @EntityListeners(AuditingEntityListener.class)

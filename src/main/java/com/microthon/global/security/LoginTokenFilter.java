@@ -16,11 +16,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
 import org.springframework.web.util.WebUtils;
 
-/**
- * 세션 쿠키의 토큰으로 로그인한 사용자를 정합니다. 토큰이 없거나 맞지 않으면 비로그인으로 넘기고, 막을지는 SecurityConfig가 정합니다.
- *
- * <p>빈으로 등록하면 서블릿 필터로도 한 번 더 등록되므로 SecurityConfig에서 직접 만듭니다.
- */
+/** 세션 쿠키로 로그인한 사용자 확인. 중복 등록을 막으려고 빈으로 만들지 않음 */
 @RequiredArgsConstructor
 class LoginTokenFilter extends OncePerRequestFilter {
 

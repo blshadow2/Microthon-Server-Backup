@@ -9,17 +9,13 @@ import java.util.List;
 import java.util.Set;
 import org.springframework.stereotype.Component;
 
-/**
- * 서버가 접속해도 되는 외부 주소인지 정합니다.
- *
- * <p>사용자가 넣은 주소로 서버 내부망이나 클라우드 관리 주소(169.254.169.254)를 읽지 못하게 합니다.
- */
+/** 접속해도 되는 외부 주소인지 검사 */
 @Component
 class ExternalAddressPolicy {
 
   private static final Set<Integer> PORTS = Set.of(-1, 80, 443);
 
-  /** 인터넷에서 쓰지 않는 IPv4 대역 (IANA 특수 목적 주소) */
+  /** 막을 IPv4 대역 */
   private static final List<Cidr> BLOCKED_V4 =
       List.of(
           Cidr.of("0.0.0.0", 8),
@@ -38,7 +34,7 @@ class ExternalAddressPolicy {
           Cidr.of("224.0.0.0", 4),
           Cidr.of("240.0.0.0", 4));
 
-  /** IPv6은 인터넷 주소(2000::/3)만 허용하고, 그 안에서 IPv4를 감싸거나 예약된 대역을 뺍니다. */
+  /** 허용할 IPv6 대역. BLOCKED_V6은 제외 */
   private static final Cidr GLOBAL_V6 = Cidr.of("2000::", 3);
 
   private static final List<Cidr> BLOCKED_V6 =
@@ -48,7 +44,7 @@ class ExternalAddressPolicy {
           Cidr.of("2002::", 16),
           Cidr.of("3fff::", 20));
 
-  /** 접속하기 전에 주소 형식을 검사합니다. 리다이렉트할 때마다 다시 부릅니다. */
+  /** 프로토콜, 포트, 주소 형식 검사 */
   void assertAllowed(URI uri) {
     String scheme = uri.getScheme();
     if (!"http".equalsIgnoreCase(scheme) && !"https".equalsIgnoreCase(scheme)) {
@@ -62,7 +58,7 @@ class ExternalAddressPolicy {
     }
   }
 
-  /** 도메인의 IP를 찾아 검사합니다. 하나라도 내부 주소면 막습니다. 돌려준 IP로만 접속해야 합니다. */
+  /** 도메인의 IP 조회. 하나라도 내부 주소면 차단 */
   InetAddress[] resolve(String host) throws UnknownHostException {
     InetAddress[] addresses = lookup(host);
     for (InetAddress address : addresses) {

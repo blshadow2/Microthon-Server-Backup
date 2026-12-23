@@ -20,11 +20,7 @@ public interface ProcessStepRepository extends JpaRepository<ProcessStep, Long> 
   @Query("select s.id from ProcessStep s where s.contestId = :contestId")
   List<Long> findIdsByContestId(Long contestId);
 
-  /**
-   * 실행기가 같은 단계를 동시에 바꾸지 못하게 잠급니다.
-   *
-   * <p>contestId로 바로 잠그면 MySQL이 옆 대회의 자리까지 잠가 동시에 게시하는 대회끼리 교착 상태가 되므로 ID로만 잠급니다.
-   */
+  /** 단계를 잠그고 조회. contestId로 잠그면 교착 상태가 생기므로 ID로 잠금 */
   @Lock(LockModeType.PESSIMISTIC_WRITE)
   @Query("select s from ProcessStep s where s.id in :ids order by s.id")
   List<ProcessStep> findByIdsForUpdate(List<Long> ids);
@@ -33,7 +29,7 @@ public interface ProcessStepRepository extends JpaRepository<ProcessStep, Long> 
   @Query("select s from ProcessStep s where s.id = :id")
   Optional<ProcessStep> findByIdForUpdate(Long id);
 
-  /** 지금 실행할 단계가 있는 묶음. 예정 시각이 이른 것부터 돌려줍니다. */
+  /** 지금 실행할 단계가 있는 묶음 */
   @Query(
       """
       select new com.microthon.common.repository.ProcessGroupRow(s.processType, s.contestId, s.round)

@@ -2,7 +2,7 @@ package com.microthon.global.error;
 
 import java.util.List;
 
-/** 모든 오류 응답의 형식. 항목별 이유가 없으면 fieldErrors는 빈 배열입니다. */
+/** 오류 응답 형식 */
 public record ErrorResponse(String code, String message, List<FieldMessage> fieldErrors) {
 
   public static ErrorResponse from(ErrorCode errorCode) {

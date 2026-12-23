@@ -3,10 +3,10 @@ package com.microthon.global.page;
 import org.springframework.data.domain.Limit;
 
 /**
- * 무한 스크롤 목록의 요청. 컨트롤러가 파라미터로 받으면 쿼리의 cursor와 size가 채워집니다.
+ * 무한 스크롤 요청
  *
- * @param cursor 이전 응답의 nextCursor. 첫 요청이면 null
- * @param size 한 번에 받을 개수. 없으면 20, 1~100으로 맞춤
+ * @param cursor 첫 요청이면 null
+ * @param size 기본 20, 최대 100
  */
 public record CursorRequest(String cursor, Integer size) {
 
@@ -18,7 +18,7 @@ public record CursorRequest(String cursor, Integer size) {
     size = size == null ? DEFAULT_SIZE : Math.clamp(size, 1, MAX_SIZE);
   }
 
-  /** 다음 묶음이 있는지 알 수 있도록 하나 더 읽습니다. */
+  /** 다음 묶음을 확인하려고 하나 더 조회 */
   public Limit limit() {
     return Limit.of(size + 1);
   }

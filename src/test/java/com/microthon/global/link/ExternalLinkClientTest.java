@@ -24,7 +24,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-/** 이 PC에 띄운 서버(127.0.0.1)를 인터넷 서버로 보고, 나머지 내부 주소는 실제 규칙대로 막습니다. */
+/** 로컬 서버(127.0.0.1)만 외부 서버로 간주 */
 class ExternalLinkClientTest {
 
   private final List<String> requests = new CopyOnWriteArrayList<>();
@@ -203,7 +203,7 @@ class ExternalLinkClientTest {
     exchange.sendResponseHeaders(302, -1);
   }
 
-  /** 받는 쪽이 끊으면 IOException으로 끝납니다. */
+  /** 받는 쪽이 끊으면 종료 */
   private static void writeForever(OutputStream output, boolean slowly) throws IOException {
     byte[] chunk = new byte[slowly ? 1 : 64 * 1024];
     while (true) {
