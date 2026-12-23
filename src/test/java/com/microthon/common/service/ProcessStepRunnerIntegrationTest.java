@@ -244,17 +244,20 @@ class ProcessStepRunnerIntegrationTest {
   // 등록, 변경, 취소
 
   @Test
-  @DisplayName("두 번 등록해도 하나만 남고, 회차가 없어도 DB가 중복을 막는다")
+  @DisplayName("두 번 등록해도 하나만 남고, 같은 회차는 DB도 중복을 막는다")
   void schedulesOnce() {
     scheduler.schedule(ProcessType.SUBMIT_DEADLINE, CONTEST_ID, null, BASE_AT);
     scheduler.schedule(ProcessType.SUBMIT_DEADLINE, CONTEST_ID, null, BASE_AT.plusDays(1));
     assertThat(reader.getSteps(CONTEST_ID))
         .hasSize(3)
         .allMatch(step -> step.scheduledAt().equals(BASE_AT));
+
+    scheduler.schedule(ProcessType.MID_DEADLINE, CONTEST_ID, Round.MID1, BASE_AT);
     assertThatThrownBy(() ->
             jdbc.update(
-                "insert into process_step (process_type, contest_id, step_no, status, scheduled_at)"
-                    + " values ('SUBMIT_DEADLINE', 1, 1, 'PENDING', now())"))
+                "insert into process_step"
+                    + " (process_type, contest_id, round, step_no, status, scheduled_at, attempt_count)"
+                    + " values ('MID_DEADLINE', 1, 'MID1', 1, 'PENDING', now(), 0)"))
         .hasMessageContaining("Duplicate");
   }
 

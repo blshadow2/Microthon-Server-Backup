@@ -16,20 +16,6 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  migration:
-    name: 마이그레이션 검사
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          # main과 비교해야 하므로 전체 기록을 받음
-          fetch-depth: 0
-      - run: bash .github/scripts/check-migrations.sh "origin/$BASE_REF"
-        env:
-          BASE_REF: ${{ github.base_ref }}
-
   build:
     name: 빌드와 테스트
     runs-on: ubuntu-latest

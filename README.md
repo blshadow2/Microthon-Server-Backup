@@ -171,7 +171,7 @@ boolean 필드를 `isAgreed`로 지으면 JSON 키가 `agreed`로 바뀌어 필�
 | Enum | VARCHAR(30) | `@Enumerated(EnumType.STRING)` |
 | JSON | JSON | 전용 record |
 
-- Enum은 `ORDINAL`로 저장하지 않습니다. 새 값은 끝에 추가하고, 값 이름을 바꿀 때는 마이그레이션을 함께 올립니다.
+- Enum은 `ORDINAL`로 저장하지 않습니다. 새 값은 끝에 추가하고, 값을 추가하거나 이름을 바꾸면 로컬 DB를 다시 만듭니다.
 - 같은 이름의 필드는 어느 엔티티에서나 같은 Java 타입입니다(`status`, `type` 제외).
 
 ### DB
@@ -186,14 +186,12 @@ boolean 필드를 `isAgreed`로 지으면 JSON 키가 `agreed`로 바뀌어 필�
 | FK 제약 | `fk_{테이블}_{참조 테이블}` | `fk_application_contest` |
 | 공통 시각 | `createdAt`, `updatedAt`은 `BaseTimeEntity` 상속 | |
 
-### 마이그레이션 (Flyway)
+### 테이블 생성
 
-파일을 만드는 방법과 오류 해결은 [Flyway 사용법](docs/Flyway_사용법.md)에 있습니다.
-
-- 파일 이름: `V{yyyyMMddHHmm}__{패키지}_{내용}.sql` (예: `V202701051030__contest_add_notice.sql`). `V1`, `V2` 순번은 쓰지 않습니다.
-- 자기 패키지의 테이블만 바꿉니다.
-- main에 병합된 파일은 고치지 않고, 고칠 내용은 새 파일로 올립니다.
-- 병합할 때 내 파일의 버전이 main의 마지막 파일보다 작으면 시각을 다시 붙입니다.
+- 개발하는 동안에는 JPA가 엔티티를 보고 테이블을 만듭니다(`ddl-auto: update`). SQL 파일은 만들지 않습니다.
+- 인덱스와 유니크는 엔티티의 `@Table`에 적습니다.
+- 필드 이름을 바꾸거나 지워도 예전 컬럼은 남고, Enum에 값을 추가해도 기존 컬럼은 바뀌지 않아 저장이 실패합니다. 이때는 앱을 끄고 `docker compose down -v`로 로컬 DB를 지운 뒤 다시 실행합니다.
+- 첫 배포 직전에 Flyway를 도입합니다.
 
 ## 5. API
 
@@ -283,10 +281,8 @@ API 경로는 패키지가 아니라 화면 기준으로 정합니다. 컨트롤
 |---|---|---|---|
 | 코드 형식 | Spotless (google-java-format) | 들여쓰기·import 순서 차이 | 동작 (`build`에 포함) |
 | 이름 | Checkstyle | `userID` 같은 약어, `is`로 시작하는 boolean 필드, 패키지 이름, `*` import | 동작 (`build`에 포함) |
-| 엔티티와 테이블 | Flyway + Testcontainers MySQL + `ddl-auto: validate` | 필드와 컬럼의 이름·타입 불일치 | 동작 (Docker 필요) |
 | 구조 | ArchUnit | 다른 패키지 내부 사용, 아래에서 위로 쓰기 호출·이벤트 구독, 계층 의존, 클래스 접미사, 같은 이름 클래스, service 밖 `@Transactional`, 필드 주입 | 의존성만 있음, 테스트 작성 필요 |
 | JPA 매핑 | ArchUnit | `@Table` 없는 엔티티, EAGER 연관관계, `@ManyToMany`, `ORDINAL` Enum, 엔티티 setter | 의존성만 있음, 테스트 작성 필요 |
-| 마이그레이션 버전 | 스크립트 | 같은 버전, main보다 이른 버전 | 만들 것 |
 | API 목록 | 카탈로그 테스트 (`api-catalog.csv`) | 엑셀 API 목록과 컨트롤러의 메서드·경로 차이 | 만들 것 |
 | 필드 이름 | 용어 사전 테스트 (`glossary.csv`) | 사전에 없는 엔티티 필드 이름 | 만들 것 |
 | PR 검사 | CI (GitHub Actions) | 위 검사를 통과하지 않은 병합 | 만들 것 |

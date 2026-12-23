@@ -10,7 +10,9 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import lombok.AccessLevel;
@@ -19,7 +21,16 @@ import lombok.NoArgsConstructor;
 
 /** 처리 단계 기록 */
 @Entity
-@Table(name = "process_step")
+@Table(
+    name = "process_step",
+    uniqueConstraints =
+        @UniqueConstraint(
+            name = "uk_process_step_process_type_contest_id_round_step_no",
+            columnNames = {"process_type", "contest_id", "round", "step_no"}),
+    indexes = {
+      @Index(name = "idx_process_step_contest_id", columnList = "contest_id"),
+      @Index(name = "idx_process_step_status_scheduled_at", columnList = "status, scheduled_at")
+    })
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class ProcessStep {
