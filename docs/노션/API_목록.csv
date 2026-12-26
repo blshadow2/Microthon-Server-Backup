@@ -1,0 +1,803 @@
+ID,기능,분류,메서드,경로,권한,성공 코드,요청,응답,오류 코드,오류가 나는 경우,참고,우선순위,담당,상태
+AUTH-01,로그인,인증,POST,/api/v1/auth/login,비로그인,200,"[본문] email: String (필수) - 최대 64자. 앞뒤 공백을 지우고 소문자로 바꿔 비교
+[본문] password: String (필수) - 가입 규칙은 다시 확인하지 않음
+[본문] keepLoggedIn: Boolean (필수) - true면 마지막 접속부터 30일 유지, false면 브라우저를 닫거나 로그인한 지 1일이 지나면 만료",profileCompleted: Boolean - false면 프로필 설정 화면으로 이동,"USER-002, USER-003","USER-002 (401) - 계정이 없거나 비밀번호가 틀림 (어느 쪽인지 구분하지 않음)
+USER-003 (429) - 5회 연속 실패한 때부터 10분 동안. 이때는 비밀번호가 맞아도 거부","- 서버 오류로 실패한 요청은 실패 횟수에 넣지 않습니다. 성공하면 실패 횟수를 0으로 되돌립니다.
+- 로그인 상태는 Set-Cookie 헤더의 MICROTHON_SESSION 쿠키로 줍니다. HttpOnly라 스크립트에서 읽을 수 없습니다. AUTH-06(가입)도 같습니다.",MVP,S2,개발 완료
+AUTH-02,로그아웃 (요청한 기기만),인증,POST,/api/v1/auth/logout,로그인,204,없음,없음,,,,MVP,S2,개발 완료
+AUTH-03,현재 로그인 사용자·프로필 설정 여부,인증,GET,/api/v1/auth/me,로그인,200,없음,"userId: Long - 사용자
+email: String - 가입 이메일
+nickname: String (null 가능) - 프로필 설정 전이면 null
+profileCompleted: Boolean - 프로필 설정 완료 여부",,,- 화면에 들어올 때 로그인과 프로필 설정 여부를 판정하는 데 씁니다.,MVP,S2,개발 완료
+AUTH-04,회원가입 인증 코드 발송,인증,POST,/api/v1/auth/email-verifications,비로그인,200,[본문] email: String (필수) - 최대 64자,resendAvailableAt: DateTime - 다시 보낼 수 있는 시각 (발송 + 60초),"USER-001, AUTH-002, AUTH-003, AUTH-004, AUTH-009","USER-001 (409) - 이미 가입된 이메일
+AUTH-002 (409) - 탈퇴한 지 30일이 지나지 않음
+AUTH-003 (429) - 직전 발송 후 60초가 지나지 않음
+AUTH-004 (429) - 하루 5회를 넘음
+AUTH-009 (503) - 메일 서비스 오류. 실제 메일을 연결할 때 추가",- 다시 보내면 이전 코드는 바로 무효가 됩니다. 메일 서비스 오류로 보내지 못한 건은 발송 횟수에 넣지 않습니다.,MVP,S2,개발 완료
+AUTH-05,인증 코드 확인,인증,POST,/api/v1/auth/email-verifications/confirm,비로그인,200,"[본문] email: String (필수) - 코드를 받은 이메일
+[본문] code: String (필수) - 숫자 6자리",verifiedExpiresAt: DateTime - 인증 완료가 유효한 시각 (인증 + 30분),"AUTH-005, AUTH-006","AUTH-005 (400) - 가장 최근 코드와 다름 (틀린 횟수 +1)
+AUTH-006 (400) - 발급 후 5분이 지남, 이 코드를 5회 틀림, 받은 코드가 없음",,MVP,S2,개발 완료
+AUTH-06,가입 요청 (계정 생성 + 자동 로그인),인증,POST,/api/v1/auth/signup,비로그인,200,"[본문] email: String (필수) - 인증을 마친 이메일
+[본문] password: String (필수) - 8~20자, 영문·숫자·특수문자 각 1자 이상, 공백 불가. 특수문자는 ! @ # $ % ^ & * ( ) - _ = +
+[본문] agreements: Object (필수) - 약관 동의
+[본문] agreements.terms: Boolean (필수) - 서비스 이용약관 (필수 동의)
+[본문] agreements.privacy: Boolean (필수) - 개인정보 수집·이용 (필수 동의)
+[본문] agreements.age14: Boolean (필수) - 만 14세 이상 (필수 동의)
+[본문] agreements.marketing: Boolean (필수) - 대회 소식·이벤트 이메일 (선택 동의)",userId: Long - 만든 계정,"AUTH-007, USER-001, COMMON-400","AUTH-007 (400) - 인증 완료 기록이 없거나 30분이 지남
+USER-001 (409) - 그 사이 같은 이메일로 가입됨
+COMMON-400 (400) - 필수 약관 3개 중 하나라도 false. fieldErrors에 약관별 이유","- 같은 이메일로 동시에 가입하면 먼저 처리된 1건만 만들고 나머지는 USER-001이나 AUTH-007입니다. 인증 기록은 한 번만 쓸 수 있어서, 먼저 처리된 가입이 끝난 뒤 확인하면 AUTH-007이 나옵니다.
+- 가입하면 바로 로그인됩니다(로그인 유지 = false).",MVP,S2,개발 완료
+AUTH-07,비밀번호 재설정 메일 요청,인증,POST,/api/v1/auth/password-reset,비로그인,204,[본문] email: String (필수) - 최대 64자,없음,"AUTH-003, AUTH-004","AUTH-003 (429) - 직전 발송 후 60초가 지나지 않음
+AUTH-004 (429) - 하루 5회를 넘음","- 새 링크를 보내면 이전 링크는 바로 무효가 됩니다.
+- 가입되지 않았거나 탈퇴한 이메일도 똑같이 204로 응답하고 메일은 보내지 않습니다. 횟수 제한도 똑같이 적용해야 가입 여부가 드러나지 않습니다.",MVP,S2,개발 완료
+AUTH-08,재설정 링크 유효성 확인,인증,GET,/api/v1/auth/password-reset/{token},비로그인,200,[경로] token: String (필수) - 메일 링크의 토큰,"valid: Boolean - 쓸 수 있는 링크인지
+expiresAt: DateTime (null 가능) - 만료 시각 (발급 + 30분). 쓸 수 없는 링크면 null",,,- 만료되었거나 이미 쓴 링크도 오류가 아니라 valid: false로 응답합니다.,MVP,S2,개발 완료
+AUTH-09,새 비밀번호 설정,인증,POST,/api/v1/auth/password-reset/{token},비로그인,204,"[경로] token: String (필수) - 메일 링크의 토큰
+[본문] newPassword: String (필수) - 규칙은 AUTH-06의 password와 같음",없음,AUTH-008,AUTH-008 (400) - 링크가 만료되었거나 이미 사용함,- 로그인 실패 횟수와 잠금을 초기화하고 모든 기기에서 로그아웃합니다.,MVP,S2,개발 완료
+USER-01,닉네임 사용 가능 확인,사용자,GET,/api/v1/users/nickname-availability,로그인,200,[쿼리] nickname: String (필수) - 확인할 닉네임,"available: Boolean - 사용할 수 있는지
+reason: String (null 가능) - 쓸 수 없는 이유 문장. 쓸 수 있으면 null",,,"- 프론트는 입력을 멈추고 0.5초 뒤에 1번만 요청합니다.
+- 형식 오류와 중복 모두 200과 available: false로 응답합니다. 본인의 현재 닉네임은 중복으로 보지 않습니다.",MVP,S2,개발 완료
+USER-02,첫 프로필 저장,사용자,POST,/api/v1/users/me/profile,로그인,200,"[본문] nickname: String (필수) - 2~12자, 한글·영문·숫자만
+[본문] experienceLevel: Integer (필수) - 1~3
+[본문] interestPart: Part (선택) - 관심 파트
+[본문] bio: String (선택) - 최대 50자","응답 본문은 Profile입니다.
+nickname: String (null 가능) - 닉네임
+experienceLevel: Integer (null 가능) - 1 처음이에요 / 2 조금 해봤어요 / 3 익숙해요
+interestPart: Part (null 가능) - 관심 파트
+bio: String (null 가능) - 한 줄 소개","USER-004, USER-005","USER-004 (409) - 다른 사용자와 같음 (영문 대소문자 구분 없음)
+USER-005 (409) - 이미 프로필을 설정한 계정",- 저장하면 AUTH-03의 profileCompleted가 true가 됩니다. 첫 저장은 닉네임 변경 횟수에 넣지 않습니다. 같은 닉네임을 동시에 저장하면 먼저 처리된 1건만 저장합니다.,MVP,S2,개발 완료
+USER-03,내 프로필·계정 정보,사용자,GET,/api/v1/users/me,로그인,200,없음,"응답 본문은 Profile입니다. 아래 항목이 더 있습니다.
+nickname: String (null 가능) - 닉네임
+experienceLevel: Integer (null 가능) - 1 처음이에요 / 2 조금 해봤어요 / 3 익숙해요
+interestPart: Part (null 가능) - 관심 파트
+bio: String (null 가능) - 한 줄 소개
+email: String - 가입 이메일 (변경 불가)
+marketingAgreed: Boolean - 대회 소식 이메일 수신 동의
+nicknameChangeableAt: DateTime (null 가능) - 닉네임을 다시 바꿀 수 있는 시각 (마지막 변경 + 30일). 바꾼 적이 없으면 null, 지난 시각이면 지금 바꿀 수 있음",,,,MVP,S2,개발 완료
+USER-04,프로필 수정,사용자,PATCH,/api/v1/users/me/profile,로그인,200,"[본문] nickname: String (선택) - 2~12자, 한글·영문·숫자만
+[본문] experienceLevel: Integer (선택) - 1~3
+[본문] interestPart: Part (선택) - 관심 파트
+[본문] bio: String (선택) - 최대 50자. 빈 문자열이면 비움","응답 본문은 Profile입니다.
+nickname: String (null 가능) - 닉네임
+experienceLevel: Integer (null 가능) - 1 처음이에요 / 2 조금 해봤어요 / 3 익숙해요
+interestPart: Part (null 가능) - 관심 파트
+bio: String (null 가능) - 한 줄 소개","USER-004, USER-006, USER-007","USER-004 (409) - 다른 사용자와 같음
+USER-006 (409) - 마지막 변경 후 30일이 지나지 않음. 가능한 날짜는 USER-03의 nicknameChangeableAt으로 표시
+USER-007 (409) - 첫 프로필을 저장하지 않음",- 경험 수준을 바꿔도 이미 신청한 대회는 다시 판정하지 않습니다.,MVP,S2,개발 완료
+USER-05,비밀번호 변경,사용자,PATCH,/api/v1/users/me/password,로그인,204,"[본문] currentPassword: String (필수) - 지금 비밀번호
+[본문] newPassword: String (필수) - 규칙은 AUTH-06의 password와 같음",없음,USER-008,USER-008 (400) - 지금 비밀번호가 다름,- 지금 쓰는 기기와 다른 기기의 로그인을 모두 유지합니다.,MVP,S2,개발 완료
+USER-06,대회 소식 이메일 수신 동의 변경,사용자,PATCH,/api/v1/users/me/marketing-consent,로그인,200,[본문] agreed: Boolean (필수) - 수신 동의 여부,"agreed: Boolean - 저장된 값
+changedAt: DateTime - 마지막으로 바꾼 시각. 같은 값을 다시 보내면 그대로",,,- 서비스 이용에 필요한 알림 메일은 이 값과 관계없이 보냅니다.,MVP,S2,개발 완료
+USER-07,회원 탈퇴,사용자,DELETE,/api/v1/users/me,로그인,204,[본문] password: String (필수) - 지금 비밀번호,없음,"USER-011, USER-012, USER-008","USER-011 (409) - 결과 발표 전인 참가 대회가 있음 (메시지에 대회 이름 포함)
+USER-012 (409) - 게시 후 끝나지 않은 내 대회가 있음 (메시지에 대회 이름 포함)
+USER-008 (400) - 비밀번호가 다름","- 모든 기기에서 로그아웃합니다.
+- 위 순서대로 검사합니다. 작성 중인 대회, 찜, 주최자 정보는 삭제하고 지난 대회 기록은 '탈퇴한 사용자'로 남깁니다.",MVP,S2,개발 전
+USER-08,"참가·완주 기록, 신청·게시 제한 상태",사용자,GET,/api/v1/users/me/records,로그인,200,없음,"participationCount: Integer - 참가 횟수
+completedCount: Integer - 완주 횟수
+notCompletedCount: Integer - 미완주 횟수
+applyRestriction: Restriction (null 가능) - 참가 신청 제한. 제한 중이 아니면 null
+publishRestriction: Restriction (null 가능) - 대회 게시 제한. 제한 중이 아니면 null",,,- 본인만 볼 수 있습니다.,MVP,S2,개발 전
+USER-09,초대할 사용자 닉네임 검색,사용자,GET,/api/v1/users/search,팀장,200,"[쿼리] q: String (필수) - 닉네임에 들어 있는 글자, 1~12자
+[쿼리] contestId: Long (필수) - 초대할 대회. 요청한 사람이 이 대회의 팀장인지 확인","items: Object[] - 최대 10명
+items[].userId: Long - 사용자
+items[].nickname: String - 닉네임
+items[].bio: String (null 가능) - 한 줄 소개
+items[].record: UserRecord - 참가·완주 횟수",,,,MVP,S2,개발 전
+USER-10,주최자 정보 조회,사용자,GET,/api/v1/users/me/host-profile,로그인,200,없음,"응답 본문은 HostProfile입니다.
+hostType: HostType - 개인 / 단체
+orgName: String (null 가능) - 단체명. 개인이면 null (닉네임으로 표시)
+intro: String - 한 줄 소개
+link: String (null 가능) - 외부 링크. 입력하지 않으면 null",USER-010,USER-010 (404) - 입력한 적이 없음,"- USER-010이면 첫 개설 때 입력 화면을 보여 줍니다.
+- 자동 지표(HostMetrics)는 대회 데이터가 필요해 아직 응답에 없습니다.",MVP,S2,개발 완료
+USER-11,주최자 정보 저장·수정,사용자,PUT,/api/v1/users/me/host-profile,로그인(프로필 완료),200,"[본문] hostType: HostType (필수) - 개인 / 단체
+[본문] orgName: String (선택) - 최대 30자. 단체면 필수, 개인이면 보내도 저장하지 않음
+[본문] intro: String (필수) - 최대 100자
+[본문] link: String (선택) - http(s)로 시작, 최대 500자","응답 본문은 HostProfile입니다.
+hostType: HostType - 개인 / 단체
+orgName: String (null 가능) - 단체명. 개인이면 null (닉네임으로 표시)
+intro: String - 한 줄 소개
+link: String (null 가능) - 외부 링크. 입력하지 않으면 null","USER-007, USER-009","USER-007 (409) - 프로필을 설정하지 않음
+USER-009 (400) - 단체인데 orgName이 없거나 비어 있음",- 저장하면 내가 연 모든 대회의 주최자 정보에 바로 반영됩니다.,MVP,S2,개발 완료
+CONTEST-01,홈 상단 데이터,대회,GET,/api/v1/home,모두,200,없음,"myContests: Object[] (null 가능) - 내가 참여 중인 대회. 제출 마감이 빠른 순, 최대 3개. 비로그인이면 null
+myContests[].contestId: Long - 대회
+myContests[].name: String - 대회 이름
+myContests[].submitEndAt: DateTime - 제출 마감
+myContests[].applicationStatus: ApplicationStatus - WAITING_MATCH 또는 IN_TEAM
+myContests[].finalSubmissionStatus: SubmissionStatus (null 가능) - 최종 제출 상태. 매칭 대기면 null
+myContestCount: Integer (null 가능) - 참여 중인 대회 전체 개수. 비로그인이면 null
+closingSoon: ContestCard[] - 모집 마감까지 3일 이하이고 정원이 남은 전체 공개 대회. 마감이 빠른 순, 최대 4개",,,,MVP,S3,개발 전
+CONTEST-02,대회 목록 (검색·필터·정렬),대회,GET,/api/v1/contests,모두,200,"[쿼리] q: String (선택) - 검색어 1~30자. 이름·주제·소개에 들어 있는지 비교 (%, _, *도 글자로 취급)
+[쿼리] status: ContestStatusFilter (선택) - 기본값 RECRUITING
+[쿼리] part: Part (선택) - 없으면 전체
+[쿼리] division: Division (선택) - 없으면 전체
+[쿼리] topicCategory: TopicCategory (선택) - 없으면 전체
+[쿼리] outputType: OutputType (선택) - WEB, APP, NONE. 웹이나 앱을 고르면 WEB_OR_APP 대회도 포함
+[쿼리] sort: ContestSort (선택) - 기본값은 관심 파트가 있는 로그인 사용자면 RECOMMENDED, 그 외 LATEST
+[쿼리] cursor: String (선택) - 이전 응답의 nextCursor
+[쿼리] size: Integer (선택) - 기본값 20","응답 본문은 CursorPage<ContestCard>입니다. 아래 항목이 더 있습니다.
+totalCount: Long - 조건에 맞는 전체 개수",,,"- 준비 중, 취소됨, 초대 코드 대회는 어떤 조건에서도 나오지 않습니다.
+- RECRUITING은 모집 중 대회 뒤에 모집 예정 대회를 모집 시작이 빠른 순으로 이어 붙입니다. IN_PROGRESS는 심사 중을 포함합니다.
+- 허용되지 않는 조합(종료 + 마감 임박순, 비로그인 + 추천순)은 오류 대신 기본 정렬로 처리합니다. ENDED는 정렬과 관계없이 결과 발표가 최근인 순입니다.
+- '더 보기' 사이에 새 대회가 게시돼도 중복·누락이 없도록 첫 조회 시점을 커서에 담습니다.",MVP,S3,개발 전
+CONTEST-03,대회 상세 (헤더 + 탭 3개 + 신청 박스 판정 값),대회,GET,/api/v1/contests/{contestId},모두,200,없음,"응답 본문은 ContestDetail입니다.
+intro: String (null 가능) - 대회 소개
+submissionNotice: String (null 가능) - 제출 시 유의사항 (MVP 후순위)
+visibility: Visibility - 공개 범위
+lastEditedAt: DateTime (null 가능) - 게시 후 마지막 수정 시각. 수정한 적 없으면 null
+cancelReason: String (null 가능) - 취소 사유. 취소된 대회만
+canceledAt: DateTime (null 가능) - 취소 시각. 취소된 대회만
+host: Object - 주최자
+host.hostProfile: HostProfile (null 가능) - 주최자가 쓴 정보
+host.metrics: HostMetrics - 자동 지표
+partRecruits: PartRecruit[] - 파트별 모집 현황
+criteria: Criterion[] - 평가 기준 (주최자가 정한 순서)
+latestNotice: Notice (null 가능) - 가장 최근 공지. 없으면 null (MVP 후순위)
+result: Object (null 가능) - 결과. 종료된 대회만
+result.resultType: AwardResultType - 수상 / 수상 없음 / 주최자 미확정
+result.awards: Object[] - 수상 목록 (주최자가 정한 순서)
+result.awards[].name: String - 수상명
+result.awards[].teams: Object[] - 수상 팀
+result.awards[].teams[].teamId: Long - 팀
+result.awards[].teams[].name: String - 팀 이름
+viewer: Object (null 가능) - 신청 박스 판정 값. 비로그인이면 null
+viewer.applicationStatus: ApplicationStatus (null 가능) - 내 신청 상태. 신청한 적 없으면 null
+viewer.teamId: Long (null 가능) - 내 팀
+viewer.submissions: Object[] - 회차별 우리 팀 제출 상태
+viewer.submissions[].round: Round - 회차
+viewer.submissions[].status: SubmissionStatus - 제출 상태
+viewer.finalSubmittedAt: DateTime (null 가능) - 최종 제출 시각
+viewer.inviteCodePassed: Boolean - 초대 코드를 통과했는지
+viewer.divisionEligible: Boolean - 초보자 부문에 신청할 수 있는지
+viewer.profileCompleted: Boolean - 프로필 설정 완료 여부
+viewer.applyRestrictedUntil: DateTime (null 가능) - 신청 제한이 끝나는 일시. 제한이 없으면 null
+viewer.reapplyBlocked: Boolean - 재신청 불가 여부",CONTEST-001,"CONTEST-001 (404) - 없거나 삭제된 대회, 주최자가 아닌 사람이 준비 중 대회를 요청함","- 초대 코드 대회도 주소를 알면 조회할 수 있습니다.
+- 대회 상세의 탭 3개와 신청 박스에 필요한 값을 한 번에 응답합니다.",MVP,S3,개발 전
+CONTEST-04,찜 토글,대회,POST,/api/v1/contests/{contestId}/bookmark,로그인,200,없음,bookmarked: Boolean - 처리한 뒤의 찜 상태,"CONTEST-001, CONTEST-004","CONTEST-001 (404) - 없는 대회
+CONTEST-004 (409) - 이미 100개를 찜함",- 이미 찜한 대회면 해제합니다.,MVP,S3,개발 전
+CONTEST-05,찜한 대회 목록,대회,GET,/api/v1/users/me/bookmarks,로그인,200,"[쿼리] sort: BookmarkSort (선택) - 기본값 BOOKMARKED
+[쿼리] cursor: String (선택) - 이전 응답의 nextCursor
+[쿼리] size: Integer (선택) - 기본값 20","응답 본문은 CursorPage<ContestCard>입니다. 아래 항목이 더 있습니다.
+items[].bookmarkedAt: DateTime - 찜한 시각 (카드마다 추가)",,,"- 종료된 대회는 남고, 삭제되거나 취소된 대회는 빠집니다.",MVP,S3,개발 전
+CONTEST-06,초대 코드 확인,대회,POST,/api/v1/contests/{contestId}/invite-code/verify,로그인,200,[본문] code: String (필수) - 6자리. 소문자는 대문자로 바꿔 비교,passed: Boolean - 항상 true,"CONTEST-005, CONTEST-006, CONTEST-001","CONTEST-005 (400) - 코드가 다름
+CONTEST-006 (429) - 5회 연속 틀린 뒤 10분 동안
+CONTEST-001 (404) - 없는 대회",- 한 번 통과하면 그 대회에서는 다시 묻지 않습니다(신청을 취소한 뒤 다시 신청할 때도).,MVP,S3,개발 전
+CONTEST-07,선택지 목록 (파트·부문·주제 분야·결과물 형태 등),대회,GET,/api/v1/meta/options,모두,200,없음,"parts: Object[] - 참가 파트
+parts[].code: String - Enum 코드
+parts[].name: String - 화면 이름
+divisions: Object[] - 부문. 형식은 parts와 같음
+topicCategories: Object[] - 주제 분야. 형식은 parts와 같음
+outputTypes: Object[] - 결과물 형태. 형식은 parts와 같음",,,- 프론트 상수로 두면 만들지 않아도 됩니다.,MVP,S3,개발 전
+CONTEST-08,템플릿 목록·기본값,대회,GET,/api/v1/contest-templates,로그인,200,없음,"items: Object[] - 템플릿 4종
+items[].templateType: TemplateType - 템플릿
+items[].name: String - 이름
+items[].description: String - 한 줄 설명
+items[].recruitDays: Integer - 모집 기간(일)
+items[].progressDays: Integer - 진행 기간(일)
+items[].judgingDays: Integer - 심사 기간(일)
+items[].defaults: ContestForm - 개설 폼에 채울 기본값. 일정은 비어 있고 위 기간으로 계산",,,"- DB 테이블 없이 서버의 정적 데이터로 둡니다.
+- '직접 만들기'는 템플릿이 아니므로 목록에 없습니다.
+- 미니 해커톤과 리디자인 챌린지의 기본값은 정의서에 아직 없습니다(Q6).",MVP,S3,개발 전
+CONTEST-09,대회 만들기 (준비 중 상태로 생성),대회,POST,/api/v1/contests,프로필 완료 사용자,201,[본문] templateType: TemplateType (선택) - 고른 템플릿. 직접 만들기면 보내지 않음,contestId: Long - 만든 대회 (상태 = DRAFT),"USER-007, CONTEST-007","USER-007 (409) - 프로필을 설정하지 않음
+CONTEST-007 (409) - 작성 중인 대회가 이미 5개",,MVP,S3,개발 전
+CONTEST-10,작성 중 대회 저장,대회,PUT,/api/v1/contests/{contestId}/draft,주최자,200,"요청 본문은 ContestForm입니다.
+name: String - 게시 필수. 1~50자
+topic: String - 게시 필수. 1~50자
+topicCategory: TopicCategory - 게시 필수
+outputType: OutputType - 게시 필수
+intro: String - 최대 1,000자, 줄바꿈 포함
+submissionNotice: String - 최대 500자 (MVP 후순위)
+startOnPublish: Boolean - 게시하면 바로 모집 시작. 기본값 false
+recruitStartAt: DateTime - 게시 필수 (startOnPublish가 true면 보내지 않음). 10분 단위
+recruitEndAt: DateTime - 게시 필수. 10분 단위, 모집 시작 + 24시간 이후
+midCheckCount: Integer - 0~2. 기본값 0
+midCheck1EndAt: DateTime - 횟수가 1 이상이면 게시 필수. 10분 단위
+midCheck2EndAt: DateTime - 횟수가 2이면 게시 필수. 10분 단위
+submitEndAt: DateTime - 게시 필수. 10분 단위
+resultAnnounceAt: DateTime - 게시 필수. 10분 단위, 제출 마감 + 24시간 이후
+division: Division - 게시 필수
+parts: Object[] - 게시 필수. 모집 파트 1개 이상
+parts[].part: Part - 파트. 중복 불가
+parts[].recruitCount: Integer - 파트별 모집 인원, 1명 이상. 합계는 최대 참가 인원 이하
+maxParticipants: Integer - 게시 필수. 2~20명
+teamMaxSize: Integer - 게시 필수. 2~5명
+teamMinSize: Integer - 1명 ~ 팀 최대 인원. 기본값 2
+criteria: Object[] - 게시 필수. 3~7개, 배열 순서가 표시 순서
+criteria[].name: String - 1~20자. 대회 안에서 중복 불가
+criteria[].description: String - 1~200자
+criteria[].maxScore: Integer - 1~100. 합계 100
+visibility: Visibility - 게시 필수","응답 본문은 ContestForm입니다. 저장된 내용을 그대로 돌려줌. 아래 항목이 더 있습니다.
+name: String - 게시 필수. 1~50자
+topic: String - 게시 필수. 1~50자
+topicCategory: TopicCategory - 게시 필수
+outputType: OutputType - 게시 필수
+intro: String - 최대 1,000자, 줄바꿈 포함
+submissionNotice: String - 최대 500자 (MVP 후순위)
+startOnPublish: Boolean - 게시하면 바로 모집 시작. 기본값 false
+recruitStartAt: DateTime - 게시 필수 (startOnPublish가 true면 보내지 않음). 10분 단위
+recruitEndAt: DateTime - 게시 필수. 10분 단위, 모집 시작 + 24시간 이후
+midCheckCount: Integer - 0~2. 기본값 0
+midCheck1EndAt: DateTime - 횟수가 1 이상이면 게시 필수. 10분 단위
+midCheck2EndAt: DateTime - 횟수가 2이면 게시 필수. 10분 단위
+submitEndAt: DateTime - 게시 필수. 10분 단위
+resultAnnounceAt: DateTime - 게시 필수. 10분 단위, 제출 마감 + 24시간 이후
+division: Division - 게시 필수
+parts: Object[] - 게시 필수. 모집 파트 1개 이상
+parts[].part: Part - 파트. 중복 불가
+parts[].recruitCount: Integer - 파트별 모집 인원, 1명 이상. 합계는 최대 참가 인원 이하
+maxParticipants: Integer - 게시 필수. 2~20명
+teamMaxSize: Integer - 게시 필수. 2~5명
+teamMinSize: Integer - 1명 ~ 팀 최대 인원. 기본값 2
+criteria: Object[] - 게시 필수. 3~7개, 배열 순서가 표시 순서
+criteria[].name: String - 1~20자. 대회 안에서 중복 불가
+criteria[].description: String - 1~200자
+criteria[].maxScore: Integer - 1~100. 합계 100
+visibility: Visibility - 게시 필수
+validationErrors: FieldMessage[] - 지금 게시하면 걸리는 항목. 없으면 빈 배열
+updatedAt: DateTime - 저장 시각","CONTEST-001, CONTEST-002","CONTEST-001 (404) - 없는 대회, 남의 대회
+CONTEST-002 (409) - 이미 게시한 대회 (수정은 CONTEST-16)","- 마지막 수정 후 30일이 지난 작성 중 대회는 자동으로 삭제합니다.
+- 보낸 내용으로 전체를 바꿉니다. 비어 있거나 게시 조건에 맞지 않는 값은 저장하고 validationErrors로 알려 줍니다. 글자 수 초과처럼 저장할 수 없는 값만 COMMON-400입니다.",MVP,S3,개발 전
+CONTEST-11,작성 중 대회 삭제,대회,DELETE,/api/v1/contests/{contestId},주최자,204,없음,없음,"CONTEST-001, CONTEST-002","CONTEST-001 (404) - 없는 대회, 남의 대회
+CONTEST-002 (409) - 이미 게시한 대회 (취소는 CONTEST-17)",,MVP,S3,개발 전
+CONTEST-12,게시 전 미리보기,대회,GET,/api/v1/contests/{contestId}/preview,주최자,200,없음,"응답 본문은 ContestDetail입니다. 값이 비어 있는 항목은 null.
+intro: String (null 가능) - 대회 소개
+submissionNotice: String (null 가능) - 제출 시 유의사항 (MVP 후순위)
+visibility: Visibility - 공개 범위
+lastEditedAt: DateTime (null 가능) - 게시 후 마지막 수정 시각. 수정한 적 없으면 null
+cancelReason: String (null 가능) - 취소 사유. 취소된 대회만
+canceledAt: DateTime (null 가능) - 취소 시각. 취소된 대회만
+host: Object - 주최자
+host.hostProfile: HostProfile (null 가능) - 주최자가 쓴 정보
+host.metrics: HostMetrics - 자동 지표
+partRecruits: PartRecruit[] - 파트별 모집 현황
+criteria: Criterion[] - 평가 기준 (주최자가 정한 순서)
+latestNotice: Notice (null 가능) - 가장 최근 공지. 없으면 null (MVP 후순위)
+result: Object (null 가능) - 결과. 종료된 대회만
+result.resultType: AwardResultType - 수상 / 수상 없음 / 주최자 미확정
+result.awards: Object[] - 수상 목록 (주최자가 정한 순서)
+result.awards[].name: String - 수상명
+result.awards[].teams: Object[] - 수상 팀
+result.awards[].teams[].teamId: Long - 팀
+result.awards[].teams[].name: String - 팀 이름
+viewer: Object (null 가능) - 신청 박스 판정 값. 비로그인이면 null
+viewer.applicationStatus: ApplicationStatus (null 가능) - 내 신청 상태. 신청한 적 없으면 null
+viewer.teamId: Long (null 가능) - 내 팀
+viewer.submissions: Object[] - 회차별 우리 팀 제출 상태
+viewer.submissions[].round: Round - 회차
+viewer.submissions[].status: SubmissionStatus - 제출 상태
+viewer.finalSubmittedAt: DateTime (null 가능) - 최종 제출 시각
+viewer.inviteCodePassed: Boolean - 초대 코드를 통과했는지
+viewer.divisionEligible: Boolean - 초보자 부문에 신청할 수 있는지
+viewer.profileCompleted: Boolean - 프로필 설정 완료 여부
+viewer.applyRestrictedUntil: DateTime (null 가능) - 신청 제한이 끝나는 일시. 제한이 없으면 null
+viewer.reapplyBlocked: Boolean - 재신청 불가 여부","CONTEST-001, CONTEST-002","CONTEST-001 (404) - 없는 대회, 남의 대회
+CONTEST-002 (409) - 이미 게시한 대회",- 신청 박스는 참가자가 보는 '모집 중' 모습으로 그립니다.,MVP,S3,개발 전
+CONTEST-13,대회 게시,대회,POST,/api/v1/contests/{contestId}/publish,주최자,200,없음,"contestId: Long - 게시한 대회
+status: ContestStatus - SCHEDULED 또는 RECRUITING (바로 모집 시작)
+contestUrl: String - 공유할 대회 주소. 초대 코드는 넣지 않음
+inviteCode: String (null 가능) - 초대 코드 대회만","COMMON-400, CONTEST-001, CONTEST-002, CONTEST-008, CONTEST-009","COMMON-400 (400) - 개설 폼 검증에 걸림. fieldErrors에 어긋난 항목을 모두 담음
+CONTEST-001 (404) - 없는 대회, 남의 대회
+CONTEST-002 (409) - 이미 게시한 대회
+CONTEST-008 (409) - 모집 예정·모집 중·진행 중·심사 중인 내 대회가 이미 3개
+CONTEST-009 (403) - 게시 제한 기간",- 개설 폼 전체를 다시 검증합니다. 요청이 연달아 와도 한 번만 게시합니다.,MVP,S3,개발 전
+CONTEST-14,내가 연 대회 목록,대회,GET,/api/v1/users/me/hosted-contests,로그인,200,[쿼리] tab: HostedContestTab (선택) - 기본값 ACTIVE,"items: Object[] - 대회 목록
+items[].contestId: Long - 대회
+items[].name: String (null 가능) - 작성 중이면 비어 있을 수 있음
+items[].status: ContestStatus - 대회 상태
+items[].nextScheduleType: ScheduleType (null 가능) - 다음 일정. 없으면 null
+items[].nextScheduleAt: DateTime (null 가능) - 다음 일정 시각
+items[].applicantCount: Integer - 신청 인원
+items[].maxParticipants: Integer (null 가능) - 최대 참가 인원
+items[].todos: HostTodo[] - 할 일 0~2개
+items[].updatedAt: DateTime - 마지막 수정 시각",,,"- 정렬: 작성 중은 마지막 수정이 최근인 순, 운영 중은 다음 일정이 빠른 순, 종료·취소됨은 결과 발표(취소) 시각이 최근인 순입니다.",MVP,S3,개발 전
+CONTEST-15,대회 운영 개요·처리 상황·홍보 정보,대회,GET,/api/v1/contests/{contestId}/manage,주최자,200,없음,"contestId: Long - 대회
+name: String - 대회 이름
+status: ContestStatus - 대회 상태
+recruitStartAt: DateTime - 모집 시작
+recruitEndAt: DateTime - 모집 마감
+midCheckCount: Integer - 중간 점검 횟수
+midCheck1EndAt: DateTime (null 가능) - 중간 점검 1 마감
+midCheck2EndAt: DateTime (null 가능) - 중간 점검 2 마감
+submitEndAt: DateTime - 제출 마감
+resultAnnounceAt: DateTime - 결과 발표
+applicantCount: Integer - 신청 인원
+maxParticipants: Integer - 최대 참가 인원
+partRecruits: PartRecruit[] - 파트별 모집 현황
+teamCount: Integer - 팀 수
+waitingMatchCount: Integer - 매칭 대기 인원
+submissions: Object[] - 회차별 제출 현황
+submissions[].round: Round - 회차
+submissions[].submittedTeamCount: Integer - 제출한 팀 수
+submissions[].teamCount: Integer - 전체 팀 수
+averageRating: BigDecimal (null 가능) - 이 대회의 리포트 평균 별점. 종료 전이면 null
+ratingCount: Integer (null 가능) - 별점 응답 수. 종료 전이면 null
+processing: Object (null 가능) - 모집 마감 후 매칭이 끝나기 전에만. 그 외 null
+processing.state: MatchingState - 매칭 중 / 매칭 실패(복구 중)
+processing.autoCancelAt: DateTime (null 가능) - 복구하지 못하면 자동 취소되는 일시
+contestUrl: String - 대회 주소
+inviteCode: String (null 가능) - 초대 코드 대회만",CONTEST-001,"CONTEST-001 (404) - 없는 대회, 남의 대회",,MVP,S3,개발 전
+CONTEST-16,게시 후 대회 수정,대회,PATCH,/api/v1/contests/{contestId},주최자,200,"요청 본문은 ContestForm입니다. 바꿀 항목만 보냄.
+name: String - 게시 필수. 1~50자
+topic: String - 게시 필수. 1~50자
+topicCategory: TopicCategory - 게시 필수
+outputType: OutputType - 게시 필수
+intro: String - 최대 1,000자, 줄바꿈 포함
+submissionNotice: String - 최대 500자 (MVP 후순위)
+startOnPublish: Boolean - 게시하면 바로 모집 시작. 기본값 false
+recruitStartAt: DateTime - 게시 필수 (startOnPublish가 true면 보내지 않음). 10분 단위
+recruitEndAt: DateTime - 게시 필수. 10분 단위, 모집 시작 + 24시간 이후
+midCheckCount: Integer - 0~2. 기본값 0
+midCheck1EndAt: DateTime - 횟수가 1 이상이면 게시 필수. 10분 단위
+midCheck2EndAt: DateTime - 횟수가 2이면 게시 필수. 10분 단위
+submitEndAt: DateTime - 게시 필수. 10분 단위
+resultAnnounceAt: DateTime - 게시 필수. 10분 단위, 제출 마감 + 24시간 이후
+division: Division - 게시 필수
+parts: Object[] - 게시 필수. 모집 파트 1개 이상
+parts[].part: Part - 파트. 중복 불가
+parts[].recruitCount: Integer - 파트별 모집 인원, 1명 이상. 합계는 최대 참가 인원 이하
+maxParticipants: Integer - 게시 필수. 2~20명
+teamMaxSize: Integer - 게시 필수. 2~5명
+teamMinSize: Integer - 1명 ~ 팀 최대 인원. 기본값 2
+criteria: Object[] - 게시 필수. 3~7개, 배열 순서가 표시 순서
+criteria[].name: String - 1~20자. 대회 안에서 중복 불가
+criteria[].description: String - 1~200자
+criteria[].maxScore: Integer - 1~100. 합계 100
+visibility: Visibility - 게시 필수","응답 본문은 ContestDetail입니다.
+intro: String (null 가능) - 대회 소개
+submissionNotice: String (null 가능) - 제출 시 유의사항 (MVP 후순위)
+visibility: Visibility - 공개 범위
+lastEditedAt: DateTime (null 가능) - 게시 후 마지막 수정 시각. 수정한 적 없으면 null
+cancelReason: String (null 가능) - 취소 사유. 취소된 대회만
+canceledAt: DateTime (null 가능) - 취소 시각. 취소된 대회만
+host: Object - 주최자
+host.hostProfile: HostProfile (null 가능) - 주최자가 쓴 정보
+host.metrics: HostMetrics - 자동 지표
+partRecruits: PartRecruit[] - 파트별 모집 현황
+criteria: Criterion[] - 평가 기준 (주최자가 정한 순서)
+latestNotice: Notice (null 가능) - 가장 최근 공지. 없으면 null (MVP 후순위)
+result: Object (null 가능) - 결과. 종료된 대회만
+result.resultType: AwardResultType - 수상 / 수상 없음 / 주최자 미확정
+result.awards: Object[] - 수상 목록 (주최자가 정한 순서)
+result.awards[].name: String - 수상명
+result.awards[].teams: Object[] - 수상 팀
+result.awards[].teams[].teamId: Long - 팀
+result.awards[].teams[].name: String - 팀 이름
+viewer: Object (null 가능) - 신청 박스 판정 값. 비로그인이면 null
+viewer.applicationStatus: ApplicationStatus (null 가능) - 내 신청 상태. 신청한 적 없으면 null
+viewer.teamId: Long (null 가능) - 내 팀
+viewer.submissions: Object[] - 회차별 우리 팀 제출 상태
+viewer.submissions[].round: Round - 회차
+viewer.submissions[].status: SubmissionStatus - 제출 상태
+viewer.finalSubmittedAt: DateTime (null 가능) - 최종 제출 시각
+viewer.inviteCodePassed: Boolean - 초대 코드를 통과했는지
+viewer.divisionEligible: Boolean - 초보자 부문에 신청할 수 있는지
+viewer.profileCompleted: Boolean - 프로필 설정 완료 여부
+viewer.applyRestrictedUntil: DateTime (null 가능) - 신청 제한이 끝나는 일시. 제한이 없으면 null
+viewer.reapplyBlocked: Boolean - 재신청 불가 여부","CONTEST-001, CONTEST-010, COMMON-400","CONTEST-001 (404) - 없는 대회, 남의 대회
+CONTEST-010 (409) - 지금 상태에서 바꿀 수 없는 항목이 들어 있음 (종료·취소된 대회는 모든 항목)
+COMMON-400 (400) - 검증 규칙에 어긋남","- 일정을 바꾸면 예약된 처리 시각도 같이 바꾸고, 저장할 때마다 lastEditedAt을 갱신합니다.
+- 모집 예정: 모든 항목을 바꿀 수 있습니다.
+- 모집 중: intro, submissionNotice, parts[].recruitCount, maxParticipants(현재 신청 인원 이상 20명 이하), visibility
+- 진행 중·심사 중: intro, submissionNotice
+- 전체 공개를 초대 코드로 바꾸면 코드를 새로 만들고, 반대로 바꾸면 코드를 폐기합니다. 이미 신청한 사람은 그대로 참가합니다.",MVP,S3,개발 전
+CONTEST-17,대회 취소,대회,POST,/api/v1/contests/{contestId}/cancel,주최자,204,[본문] reason: String (필수) - 취소 사유 10~200자,없음,"CONTEST-001, CONTEST-011","CONTEST-001 (404) - 없는 대회, 남의 대회
+CONTEST-011 (409) - 모집 예정·모집 중이 아님","- 예약된 처리를 모두 취소합니다. 모집 기간에 낸 제출물은 지우지 않습니다.
+- 되돌릴 수 없습니다. 신청자 전원에게 사유와 함께 메일을 보냅니다.",MVP,S3,개발 전
+CONTEST-18,공지 작성 (신청자 알림),대회,POST,/api/v1/contests/{contestId}/notices,주최자,201,[본문] content: String (필수) - 10~500자,"응답 본문은 Notice입니다.
+noticeId: Long - 공지
+content: String - 내용
+createdAt: DateTime - 작성 시각","CONTEST-001, CONTEST-012, CONTEST-013","CONTEST-001 (404) - 없는 대회, 남의 대회
+CONTEST-012 (429) - 오늘 이미 3회 작성함
+CONTEST-013 (409) - 종료되거나 취소된 대회",- 신청자 전원에게 메일을 보냅니다.,MVP 후순위,S3,개발 전
+APPLY-01,혼자 신청 (매칭 대기),참가 신청,POST,/api/v1/contests/{contestId}/applications,프로필 완료 사용자,201,[본문] part: Part (필수) - 대회가 모집하는 파트 중 1개,"응답 본문은 ApplicationInfo입니다. status는 WAITING_MATCH.
+applicationId: Long - 신청
+contestId: Long - 대회
+applyType: ApplyType - 혼자 / 팀
+status: ApplicationStatus - 신청 상태
+part: Part - 내 참가 파트
+appliedAt: DateTime - 신청 시각","USER-007, APPLY-001, APPLY-002, CONTEST-003, APPLY-003, APPLY-004, APPLY-005, APPLY-006, APPLY-007, APPLY-008","USER-007 (409) - '프로필을 먼저 설정해 주세요'
+APPLY-001 (403) - '내가 연 대회에는 신청할 수 없어요'
+APPLY-002 (403) - '신청 제한 중이에요 (M월 D일 HH:MM까지)'
+CONTEST-003 (409) - '모집 기간이 아니에요'
+APPLY-003 (403) - '초대 코드를 먼저 입력해주세요'
+APPLY-004 (409) - '이미 신청한 대회예요'
+APPLY-005 (403) - '초보자 부문은 참가 경험 2회 이하만 신청할 수 있어요'
+APPLY-006 (409) - '이 대회는 더 이상 신청할 수 없어요'
+APPLY-007 (409) - '정원이 마감되었어요'
+APPLY-008 (400) - 대회가 모집하지 않는 파트","- 마지막 자리에 동시에 신청하면 먼저 처리된 1건만 저장하고, 나머지는 APPLY-007에 '방금 정원이 마감되었어요'로 응답합니다.",MVP,S5,개발 전
+APPLY-02,내 신청 내역·팀 정보,참가 신청,GET,/api/v1/contests/{contestId}/my-application,신청자,200,없음,"응답 본문은 ApplicationInfo입니다. 아래 항목이 더 있습니다.
+applicationId: Long - 신청
+contestId: Long - 대회
+applyType: ApplyType - 혼자 / 팀
+status: ApplicationStatus - 신청 상태
+part: Part - 내 참가 파트
+appliedAt: DateTime - 신청 시각
+contestName: String - 대회 이름
+contestStatus: ContestStatus - 대회 상태
+matchingInProgress: Boolean - 팀 매칭 중인지. true면 team은 null이고 화면에 '팀 매칭 중이에요'를 표시
+team: TeamDetail (null 가능) - 내 팀. 팀이 없으면 null
+pendingInvitations: SentInvitation[] (null 가능) - 대기 중인 초대. 팀장이 아니면 null
+matchingSlots: MatchingSlotInfo[] (null 가능) - 매칭 자리. 팀장이 아니면 null","CONTEST-001, APPLY-009","CONTEST-001 (404) - 없는 대회
+APPLY-009 (404) - 신청한 적이 없음",,MVP,S5,개발 전
+APPLY-03,참가 파트 변경,참가 신청,PATCH,/api/v1/contests/{contestId}/my-application,신청자,200,[본문] part: Part (필수) - 대회가 모집하는 파트 중 1개,"응답 본문은 ApplicationInfo입니다.
+applicationId: Long - 신청
+contestId: Long - 대회
+applyType: ApplyType - 혼자 / 팀
+status: ApplicationStatus - 신청 상태
+part: Part - 내 참가 파트
+appliedAt: DateTime - 신청 시각","APPLY-008, APPLY-009, APPLY-012","APPLY-008 (400) - 대회가 모집하지 않는 파트
+APPLY-009 (404) - 신청한 적이 없음
+APPLY-012 (409) - 모집 중이 아니고, 이탈이 생긴 팀의 1회 변경에도 해당하지 않음",- 모집 중에는 횟수 제한이 없습니다. 이탈이 생긴 팀의 남은 팀원은 진행 중에도 한 번 바꿀 수 있습니다.,MVP,S5,개발 전
+APPLY-04,신청 취소 (팀장이면 팀 해체),참가 신청,DELETE,/api/v1/contests/{contestId}/my-application,신청자,204,없음,없음,"APPLY-009, APPLY-010, COMMON-403","APPLY-009 (404) - 신청한 적이 없음
+APPLY-010 (409) - 모집 마감 시각 이후에 도착한 요청
+COMMON-403 (403) - 팀장이 아닌 팀원 (나가기는 TEAM-09)","- 팀장이 취소하면 팀이 해체되고 팀원 모두의 신청이 취소되며 팀 제출물도 삭제됩니다. 팀원에게 메일을 보냅니다.
+- 혼자 신청한 사람과 팀장의 직접 취소 횟수만 1 늘어납니다. 2회가 되면 그 대회에 다시 신청할 수 없습니다.",MVP,S5,개발 전
+APPLY-05,중도 포기,참가 신청,POST,/api/v1/contests/{contestId}/my-application/withdraw,팀원,204,[본문] reason: WithdrawReason (선택) - 포기 사유. 주최자에게는 보여 주지 않음,없음,"APPLY-009, APPLY-011, APPLY-013","APPLY-009 (404) - 이 대회의 팀원이 아님
+APPLY-011 (409) - 제출 마감 시각 이후에 도착한 요청
+APPLY-013 (409) - 아직 모집 중 (TEAM-09 나가기를 씀)","- 되돌릴 수 없고 미완주로 기록됩니다. 팀장이 포기하면 가장 먼저 합류한 팀원이 팀장이 되고, 마지막 1명이 포기하면 팀 포기로 처리합니다.",MVP,S5,개발 전
+APPLY-06,참여 내역 + 대회별 다음 할 일,참가 신청,GET,/api/v1/users/me/participations,로그인,200,"[쿼리] tab: ParticipationTab (선택) - 기본값 ACTIVE
+[쿼리] cursor: String (선택) - 이전 응답의 nextCursor
+[쿼리] size: Integer (선택) - 기본값 20","응답 본문은 CursorPage이고 항목은 아래와 같습니다.
+items[].contestId: Long - 대회
+items[].contestName: String - 대회 이름
+items[].contestStatus: ContestStatus - 대회 상태
+items[].applicationStatus: ApplicationStatus - 내 신청 상태
+items[].teamId: Long (null 가능) - 내 팀
+items[].teamName: String (null 가능) - 팀 이름
+items[].part: Part - 내 참가 파트
+items[].awardName: String (null 가능) - 수상명
+items[].nextAction: Object (null 가능) - 다음 할 일 1개. 없으면 null
+items[].nextAction.type: NextActionType - 할 일 종류
+items[].nextAction.round: Round (null 가능) - 제출하거나 확인할 회차
+items[].nextAction.dueAt: DateTime (null 가능) - 제출 마감 시각",,,"- 다음 할 일은 매칭 대기 → 제출 → 중간 피드백 확인 → 리포트 확인 → 별점 순서로 처음 해당하는 1개입니다.
+- 정렬: 참가 중은 다음 마감이 빠른 순, 종료는 결과 발표가 최근인 순, 포기·취소는 최근 순입니다.",MVP,S5,개발 전
+APPLY-07,신청자 표,참가 신청,GET,/api/v1/contests/{contestId}/manage/applicants,주최자,200,"[쿼리] q: String (선택) - 닉네임·팀 이름 1~20자
+[쿼리] part: Part (선택) - 없으면 전체
+[쿼리] status: ApplicationStatus (선택) - WAITING_MATCH 또는 IN_TEAM. 없으면 전체
+[쿼리] page: Integer (선택) - 0부터. 기본값 0
+[쿼리] size: Integer (선택) - 기본값 50","응답 본문은 OffsetPage이고 항목은 아래와 같습니다.
+items[].applicationId: Long - 신청
+items[].nickname: String - 신청자 닉네임
+items[].applyType: ApplyType - 혼자 / 팀
+items[].status: ApplicationStatus - 신청 상태
+items[].teamName: String (null 가능) - 팀 이름
+items[].part: Part - 참가 파트
+items[].appliedAt: DateTime - 신청 시각 (빠른 순으로 정렬)",CONTEST-001,"CONTEST-001 (404) - 없는 대회, 남의 대회",- 이메일과 경험 수준은 응답에 넣지 않습니다.,MVP,S5,개발 전
+TEAM-01,팀 만들기 (팀으로 신청),팀,POST,/api/v1/contests/{contestId}/teams,프로필 완료 사용자,201,"[본문] teamName: String (필수) - 1~20자, 한글·영문·숫자·공백
+[본문] part: Part (필수) - 팀장의 참가 파트. 대회가 모집하는 파트 중 1개","응답 본문은 TeamDetail입니다.
+teamId: Long - 팀
+contestId: Long - 대회
+name: String - 팀 이름
+status: TeamStatus - 팀 상태
+leaderId: Long - 팀장의 사용자 ID
+contactLink: String (null 가능) - 연락 링크 (팀원만 조회)
+members: Object[] - 팀원
+members[].userId: Long - 사용자
+members[].nickname: String - 닉네임
+members[].part: Part - 참가 파트
+members[].bio: String (null 가능) - 한 줄 소개
+members[].joinType: JoinType - 합류 방식
+members[].joinedAt: DateTime - 합류 시각
+members[].record: UserRecord - 참가·완주 횟수","USER-007, APPLY-001, APPLY-002, CONTEST-003, APPLY-003, APPLY-004, APPLY-005, APPLY-006, APPLY-007, APPLY-008, TEAM-002","USER-007 (409) - '프로필을 먼저 설정해 주세요'
+APPLY-001 (403) - '내가 연 대회에는 신청할 수 없어요'
+APPLY-002 (403) - '신청 제한 중이에요 (M월 D일 HH:MM까지)'
+CONTEST-003 (409) - '모집 기간이 아니에요'
+APPLY-003 (403) - '초대 코드를 먼저 입력해주세요'
+APPLY-004 (409) - '이미 신청한 대회예요'
+APPLY-005 (403) - '초보자 부문은 참가 경험 2회 이하만 신청할 수 있어요'
+APPLY-006 (409) - '이 대회는 더 이상 신청할 수 없어요'
+APPLY-007 (409) - '정원이 마감되었어요'
+APPLY-008 (400) - 대회가 모집하지 않는 파트
+TEAM-002 (409) - 같은 대회에 같은 이름의 팀이 있음 (영문 대소문자 구분 없음)",- 만든 사람이 팀장이 되고 바로 신청이 끝납니다.,MVP,S4,개발 전
+TEAM-02,지인 초대 보내기,팀,POST,/api/v1/teams/{teamId}/invitations,팀장,201,[본문] userId: Long (필수) - 받는 사람 (USER-09에서 고름),"응답 본문은 SentInvitation입니다.
+invitationId: Long - 초대
+inviteeId: Long - 받는 사람
+nickname: String - 받는 사람 닉네임
+status: InvitationStatus - 초대 상태
+sentAt: DateTime - 보낸 시각","TEAM-001, CONTEST-003, TEAM-003, TEAM-004, TEAM-005, TEAM-006, TEAM-007, COMMON-404","TEAM-001 (404) - 없는 팀
+CONTEST-003 (409) - 모집 중이 아님
+TEAM-003 (409) - 팀원 + 대기 초대 + 매칭 자리가 이미 팀 최대 인원
+TEAM-004 (409) - 이미 팀원인 사람
+TEAM-005 (409) - 이미 대기 중인 초대가 있음
+TEAM-006 (409) - 대회 주최자
+TEAM-007 (409) - 이 대회에 이미 신청한 사람
+COMMON-404 (404) - 없는 사용자 / 문구: 찾을 수 없는 사용자예요","- 위 순서대로 검사하고, 받는 사람에게 메일을 보냅니다. 대기 중인 초대는 팀 인원에는 세고 대회 정원에는 세지 않습니다.",MVP,S4,개발 전
+TEAM-03,초대 취소,팀,DELETE,/api/v1/teams/{teamId}/invitations/{invitationId},팀장,204,없음,없음,"TEAM-001, TEAM-008, TEAM-009","TEAM-001 (404) - 없는 팀
+TEAM-008 (404) - 없는 초대
+TEAM-009 (409) - 대기 상태가 아닌 초대",,MVP,S4,개발 전
+TEAM-04,받은 초대 목록,팀,GET,/api/v1/users/me/invitations,로그인,200,[쿼리] status: InvitationStatus (선택) - 없으면 전체,"items: Object[] - 받은 초대. 최근에 받은 순
+items[].invitationId: Long - 초대
+items[].status: InvitationStatus - 초대 상태
+items[].sentAt: DateTime - 받은 시각
+items[].contestId: Long - 대회
+items[].contestName: String - 대회 이름
+items[].teamId: Long - 팀
+items[].teamName: String - 팀 이름
+items[].leader: Object - 팀장
+items[].leader.nickname: String - 닉네임
+items[].leader.bio: String (null 가능) - 한 줄 소개
+items[].leader.record: UserRecord - 참가·완주 횟수",,,- 초대 메일의 링크로 들어오는 화면에서 씁니다.,MVP,S4,개발 전
+TEAM-05,초대 수락,팀,POST,/api/v1/invitations/{invitationId}/accept,초대받은 사람,200,[본문] part: Part (필수) - 내 참가 파트. 대회가 모집하는 파트 중 1개,"응답 본문은 TeamDetail입니다.
+teamId: Long - 팀
+contestId: Long - 대회
+name: String - 팀 이름
+status: TeamStatus - 팀 상태
+leaderId: Long - 팀장의 사용자 ID
+contactLink: String (null 가능) - 연락 링크 (팀원만 조회)
+members: Object[] - 팀원
+members[].userId: Long - 사용자
+members[].nickname: String - 닉네임
+members[].part: Part - 참가 파트
+members[].bio: String (null 가능) - 한 줄 소개
+members[].joinType: JoinType - 합류 방식
+members[].joinedAt: DateTime - 합류 시각
+members[].record: UserRecord - 참가·완주 횟수","TEAM-008, TEAM-009, TEAM-010, USER-007, APPLY-001, APPLY-002, CONTEST-003, APPLY-003, APPLY-004, APPLY-005, APPLY-006, APPLY-007, APPLY-008","TEAM-008 (404) - 없는 초대, 나에게 온 초대가 아님
+TEAM-009 (409) - 대기 상태가 아닌 초대
+TEAM-010 (409) - 그 사이 같은 대회에 참가함 (초대는 거절로 바뀜)
+USER-007 (409) - '프로필을 먼저 설정해 주세요'
+APPLY-001 (403) - '내가 연 대회에는 신청할 수 없어요'
+APPLY-002 (403) - '신청 제한 중이에요 (M월 D일 HH:MM까지)'
+CONTEST-003 (409) - '모집 기간이 아니에요'
+APPLY-003 (403) - '초대 코드를 먼저 입력해주세요'
+APPLY-004 (409) - '이미 신청한 대회예요'
+APPLY-005 (403) - '초보자 부문은 참가 경험 2회 이하만 신청할 수 있어요'
+APPLY-006 (409) - '이 대회는 더 이상 신청할 수 없어요'
+APPLY-007 (409) - '정원이 마감되었어요'
+APPLY-008 (400) - 대회가 모집하지 않는 파트","- 같은 대회의 다른 대기 초대는 자동으로 거절합니다. 정원의 마지막 자리는 먼저 처리된 1명만 합류합니다.
+- 신청 가능 판정 6번은 APPLY-004 대신 TEAM-010으로 응답합니다. 팀장에게 수락 메일을 보냅니다.",MVP,S4,개발 전
+TEAM-06,초대 거절,팀,POST,/api/v1/invitations/{invitationId}/decline,초대받은 사람,204,없음,없음,"TEAM-008, TEAM-009","TEAM-008 (404) - 없는 초대, 나에게 온 초대가 아님
+TEAM-009 (409) - 대기 상태가 아닌 초대",- 팀장에게 메일을 보냅니다.,MVP,S4,개발 전
+TEAM-07,부족한 파트 매칭 자리 설정,팀,PUT,/api/v1/teams/{teamId}/matching-slots,팀장,200,"[본문] slots: Object[] (필수) - 배열 순서대로 채움. 빈 배열이면 모두 지움
+[본문] slots[].part: Part (필수) - 대회가 모집하는 파트
+[본문] slots[].count: Integer (필수) - 1명 이상",slots: MatchingSlotInfo[] - 저장된 매칭 자리,"TEAM-001, CONTEST-003, TEAM-003, APPLY-008","TEAM-001 (404) - 없는 팀
+CONTEST-003 (409) - 모집 중이 아님
+TEAM-003 (409) - 팀원 + 대기 초대 + 매칭 자리가 팀 최대 인원을 넘음
+APPLY-008 (400) - 대회가 모집하지 않는 파트",- 채우지 못한 자리는 빈 채로 진행합니다.,MVP,S4,개발 전
+TEAM-08,팀 이름·연락 링크 수정,팀,PATCH,/api/v1/teams/{teamId},팀장,200,"[본문] name: String (선택) - 팀 이름. 1~20자, 한글·영문·숫자·공백
+[본문] contactLink: String (선택) - http(s)로 시작, 최대 200자. 빈 문자열이면 비움","응답 본문은 TeamDetail입니다.
+teamId: Long - 팀
+contestId: Long - 대회
+name: String - 팀 이름
+status: TeamStatus - 팀 상태
+leaderId: Long - 팀장의 사용자 ID
+contactLink: String (null 가능) - 연락 링크 (팀원만 조회)
+members: Object[] - 팀원
+members[].userId: Long - 사용자
+members[].nickname: String - 닉네임
+members[].part: Part - 참가 파트
+members[].bio: String (null 가능) - 한 줄 소개
+members[].joinType: JoinType - 합류 방식
+members[].joinedAt: DateTime - 합류 시각
+members[].record: UserRecord - 참가·완주 횟수","TEAM-001, TEAM-002, TEAM-014","TEAM-001 (404) - 없는 팀
+TEAM-002 (409) - 같은 대회에 같은 이름의 팀이 있음
+TEAM-014 (409) - 지금 상태에서 바꿀 수 없는 항목","- 이름은 모집 중에 바꿀 수 있고, 매칭으로 만든 팀은 진행 중에도 바꿀 수 있습니다. 연락 링크는 결과 발표 전까지 바꿀 수 있습니다.",MVP,S4,개발 전
+TEAM-09,팀 나가기,팀,DELETE,/api/v1/teams/{teamId}/members/me,팀원(팀장 제외),204,없음,없음,"TEAM-001, TEAM-011, TEAM-012","TEAM-001 (404) - 없는 팀, 내가 속하지 않은 팀
+TEAM-011 (409) - 모집 중이 아님 (진행 중에는 APPLY-05 중도 포기)
+TEAM-012 (409) - 팀장이 요청함",- 신청이 취소되고 신청 인원이 1 줄어듭니다. 같은 대회에 다시 신청할 수 있습니다.,MVP,S4,개발 전
+TEAM-10,팀원 내보내기,팀,DELETE,/api/v1/teams/{teamId}/members/{userId},팀장,204,없음,없음,"TEAM-001, TEAM-011, COMMON-404","TEAM-001 (404) - 없는 팀
+TEAM-011 (409) - 모집 중이 아님
+COMMON-404 (404) - 이 팀의 팀원이 아닌 사용자 / 문구: 찾을 수 없는 사용자예요",- 내보낸 사람에게 메일을 보냅니다. 내보내진 사람은 같은 대회에 다시 신청할 수 있습니다.,MVP,S4,개발 전
+TEAM-11,팀 포기,팀,POST,/api/v1/teams/{teamId}/forfeit,팀장,204,[본문] reason: ForfeitReason (선택) - 포기 사유,없음,"TEAM-001, TEAM-013","TEAM-001 (404) - 없는 팀
+TEAM-013 (409) - 진행 중이 아님","- 되돌릴 수 없습니다. 팀원 모두 신청 상태가 TEAM_FORFEITED가 되고, 팀원과 주최자에게 메일을 보냅니다. 받은 중간 피드백과 제출 내역은 계속 볼 수 있습니다.",MVP,S4,개발 전
+TEAM-12,팀 현황,팀,GET,/api/v1/contests/{contestId}/manage/teams,주최자,200,"[쿼리] page: Integer (선택) - 0부터. 기본값 0
+[쿼리] size: Integer (선택) - 기본값 50","응답 본문은 OffsetPage이고 항목은 아래와 같습니다.
+items[].teamId: Long - 팀
+items[].name: String - 팀 이름
+items[].status: TeamStatus - 팀 상태
+items[].createType: TeamCreateType - 직접 만든 팀 / 매칭 팀
+items[].leaderNickname: String - 팀장 닉네임
+items[].memberCount: Integer - 팀원 수
+items[].teamMaxSize: Integer - 팀 최대 인원
+items[].matchedMemberCount: Integer - 매칭으로 합류한 인원
+items[].parts: Object[] - 파트 구성
+items[].parts[].part: Part - 파트
+items[].parts[].count: Integer - 인원
+items[].remainingSlotCount: Integer - 남은 매칭 자리
+items[].belowMinSize: Boolean - 현재 최소 인원 미만인지 (모집 중에만 의미 있음)
+items[].departures: Departure[] - 진행 중 이탈한 인원",CONTEST-001,"CONTEST-001 (404) - 없는 대회, 남의 대회",,MVP,S4,개발 전
+TEAM-13,팀 매칭 다시 실행,팀,POST,/api/v1/admin/contests/{contestId}/matching/rerun,운영자,200,없음,"status: StepStatus - 매칭 처리 단계 상태
+teamCount: Integer - 처리 후 팀 수","CONTEST-001, TEAM-015","CONTEST-001 (404) - 없는 대회
+TEAM-015 (409) - 매칭이 실패 상태가 아님","- 성공하면 대회 시작 처리의 나머지 단계를 이어서 실행합니다. 운영 스크립트로 대신하면 만들지 않아도 됩니다.
+- 운영자 인증 방식은 정하지 않았습니다(Q2).",MVP,S4,개발 전
+SUB-01,회차별 제출 내역,제출,GET,/api/v1/teams/{teamId}/submissions,팀원,200,없음,"teamId: Long - 팀
+items: SubmissionDetail[] - 대회에 있는 모든 회차 (중간 점검 횟수 + 최종)",TEAM-001,"TEAM-001 (404) - 없는 팀, 내가 속하지 않은 팀",- 결과 발표 후에도 볼 수 있습니다.,MVP,S2,개발 전
+SUB-02,제출물 저장·수정 (round = mid1/mid2/final),제출,PUT,/api/v1/teams/{teamId}/submissions/{round},팀원,200,"[경로] round: String (필수) - mid1 / mid2 / final
+[본문] version: Integer (필수) - 화면을 열 때 받은 버전. 저장한 적 없으면 0
+[본문] partLinks: Object[] (필수) - 중간은 파트마다 0~3개(전체 1개 이상), 최종은 팀원이 있는 파트마다 1~3개
+[본문] partLinks[].part: Part (필수) - 우리 팀에 팀원이 있는 파트
+[본문] partLinks[].name: String (선택) - 최대 30자
+[본문] partLinks[].url: String (필수) - http(s)로 시작, 최대 500자. 같은 회차 안에서 중복 불가
+[본문] serviceLink: String (선택) - 최종만. 결과물 형태가 NONE이 아니면 필수. http(s)로 시작, 최대 500자
+[본문] usageGuide: String (선택) - 최종만. 최대 300자. 주최자에게만 보임
+[본문] summary: String (선택) - 최종이면 필수. 1~300자, 서식 없는 텍스트","응답 본문은 SubmissionDetail입니다.
+round: Round - 회차
+status: SubmissionStatus - 제출 상태
+roundEndAt: DateTime - 회차 마감 시각
+locked: Boolean - 마감되어 저장할 수 없는지
+serviceLink: String (null 가능) - 서비스 링크. 최종만
+serviceLinkStatus: LinkCheckStatus (null 가능) - 서비스 링크 접속 확인 결과
+serviceLinkCheckedAt: DateTime (null 가능) - 접속 확인 시각
+usageGuide: String (null 가능) - 사용 안내. 최종만
+summary: String (null 가능) - 한 줄 소개. 최종만
+partLinks: Object[] - 파트별 산출물 링크
+partLinks[].submissionLinkId: Long - 링크
+partLinks[].part: Part - 파트
+partLinks[].name: String (null 가능) - 링크 이름. 없으면 주소를 그대로 표시
+partLinks[].url: String - 주소
+partLinks[].linkType: LinkType - 서버가 주소로 판별한 종류
+partLinks[].aiReadable: Boolean (null 가능) - AI가 읽을 수 있는지. 확인하지 못했으면 null
+partLinks[].checkedAt: DateTime (null 가능) - 확인 시각
+partLinks[].sortOrder: Integer - 순서
+firstSubmittedAt: DateTime (null 가능) - 처음 제출한 시각
+lastSavedAt: DateTime (null 가능) - 마지막 저장 시각
+lastSavedByNickname: String (null 가능) - 마지막에 저장한 사람
+version: Integer - 버전 번호. 저장한 적 없으면 0","TEAM-001, SUB-001, SUB-002, SUB-003, SUB-009, COMMON-409, SUB-010, SUB-004, SUB-005, SUB-006, SUB-007, SUB-008","TEAM-001 (404) - 없는 팀, 내가 속하지 않은 팀
+SUB-001 (403) - '포기한 대회에는 제출할 수 없어요'
+SUB-002 (409) - '제출 기간이 아니에요'
+SUB-003 (409) - '이 회차는 마감되었어요'
+SUB-009 (404) - 대회에 없는 회차 (중간 점검 횟수보다 큰 회차)
+COMMON-409 (409) - 다른 팀원이 먼저 저장함
+SUB-010 (409) - 내가 보낸 저장 요청을 처리하는 중
+SUB-004 (400) - 같은 주소를 두 번 넣음
+SUB-005 (400) - 중간 점검에 링크가 하나도 없음
+SUB-006 (400) - 최종에 링크가 빠진 파트가 있음 (메시지에 파트 이름)
+SUB-007 (400) - 팀원이 없는 파트
+SUB-008 (400) - 서비스 링크가 필요한 대회인데 비어 있음","- 처음 저장하면 제출, 다시 저장하면 수정입니다. 회차 제출물 전체를 보낸 내용으로 바꿉니다.
+- 비공개 링크나 열리지 않는 링크도 저장됩니다. aiReadable과 serviceLinkStatus로 경고를 표시합니다.
+- COMMON-409를 받으면 SUB-01로 최신 제출물을 불러와 입력하던 내용과 함께 보여 줍니다.
+- 마감은 서버가 요청을 받은 시각으로 판정합니다.",MVP,S2,개발 전
+SUB-03,"링크 확인 (서비스 링크 응답 코드, AI 읽기 가능 여부)",제출,POST,/api/v1/link-checks,팀원,200,"[본문] url: String (필수) - http(s)로 시작, 최대 500자
+[본문] kind: LinkCheckKind (필수) - 서비스 링크 / 산출물 링크","linkType: LinkType - 링크 종류
+reachable: Boolean (null 가능) - 접속되는지. 확인하지 못했으면 null
+aiReadable: Boolean (null 가능) - AI가 읽을 수 있는지. 서비스 링크이거나 확인하지 못했으면 null
+warning: String (null 가능) - 화면에 보여 줄 경고 문장. 없으면 null",,,"- 내부 주소 접속을 막는 규칙(공통 규칙 6 '접속 보안')을 적용하고 5초 안에 끝냅니다. 결과는 저장하지 않습니다.
+- 경로에 팀이 없어 '팀원' 권한을 확인할 수 없습니다(Q8).",MVP,S2,개발 전
+SUB-04,제출물 수정 기록,제출,GET,/api/v1/teams/{teamId}/submissions/{round}/history,팀원,200,[경로] round: String (필수) - mid1 / mid2 / final,"items: Object[] - 최근 기록 최대 20개
+items[].savedAt: DateTime - 저장 시각
+items[].savedByNickname: String - 저장한 사람","TEAM-001, SUB-009","TEAM-001 (404) - 없는 팀, 내가 속하지 않은 팀
+SUB-009 (404) - 대회에 없는 회차",- 설계의 '바뀐 항목'은 넣지 않았습니다. 정의서와 SubmissionHistory가 내용을 저장하지 않기 때문입니다.,MVP 후순위,S2,개발 전
+SUB-05,제출 현황,제출,GET,/api/v1/contests/{contestId}/manage/submissions,주최자,200,[쿼리] round: Round (선택) - 없으면 모든 회차,"rounds: Object[] - 회차별 요약
+rounds[].round: Round - 회차
+rounds[].submittedTeamCount: Integer - 제출한 팀 수
+rounds[].teamCount: Integer - 전체 팀 수
+teams: Object[] - 팀별 제출 상태
+teams[].teamId: Long - 팀
+teams[].name: String - 팀 이름
+teams[].submissions: Object[] - 회차별 상태
+teams[].submissions[].round: Round - 회차
+teams[].submissions[].status: SubmissionStatus - 제출 상태
+teams[].submissions[].lastSavedAt: DateTime (null 가능) - 마지막 저장 시각",CONTEST-001,"CONTEST-001 (404) - 없는 대회, 남의 대회",- 중간 점검 내용은 주최자가 볼 수 없습니다. 최종 제출 내용은 제출 마감 후 JUDGE-02에서 봅니다.,MVP,S2,개발 전
+FEEDBACK-01,중간 피드백 조회,피드백,GET,/api/v1/teams/{teamId}/feedbacks/{round},팀원,200,[경로] round: String (필수) - mid1 / mid2,"round: Round - MID1 또는 MID2
+submitted: Boolean - 이 회차를 제출했는지
+status: FeedbackStatus (null 가능) - 생성 상태. 제출하지 않았거나 회차 마감 전이면 null
+generatedAt: DateTime (null 가능) - 생성 시각
+parts: Object[] - 그 회차에 링크를 낸 파트. 완료 전이면 빈 배열
+parts[].part: Part - 파트
+parts[].status: FeedbackPartStatus - 완료 / 읽을 수 있는 링크 없음
+parts[].strengths: String[] - 잘 되고 있는 점 1~2개
+parts[].improvements: Improvement[] - 최종 제출 전에 고칠 점 2~3개
+parts[].nextAction: String (null 가능) - 가장 먼저 할 일
+parts[].readLinks: ReadLink[] - 읽은 링크 목록","TEAM-001, SUB-009","TEAM-001 (404) - 없는 팀, 내가 속하지 않은 팀
+SUB-009 (404) - 대회에 없는 회차","- 완료된 피드백을 처음 열면 열람 기록을 저장합니다. 참여 내역의 '다음 할 일'에 씁니다.
+- 주최자는 볼 수 없습니다. 중도 포기한 사람은 포기하기 전에 받은 피드백만 볼 수 있습니다.",MVP,S6,개발 전
+FEEDBACK-02,최종 리포트 조회,피드백,GET,/api/v1/teams/{teamId}/report,"팀원(결과 발표 후), 주최자(검토용)",200,없음,"status: FeedbackStatus - 생성 상태. NO_DATA는 자료 부족
+generatedAt: DateTime (null 가능) - 생성 시각
+criteria: Object[] - 팀 공통 평가 (평가 기준 순서)
+criteria[].name: String - 기준 이름
+criteria[].evidence: String - 근거 2~4문장
+serviceSummary: Object (null 가능) - 서비스 총평. 완료 전이면 null
+serviceSummary.strengths: String[] - 잘한 점 2~3개
+serviceSummary.improvements: Improvement[] - 개선할 점 2~3개
+parts: Object[] - 파트별 피드백
+parts[].part: Part - 파트
+parts[].strengths: String[] - 잘한 점 1~2개. 읽을 수 있는 링크가 없으면 빈 배열
+parts[].improvements: Improvement[] - 개선할 점 1~2개
+parts[].readLinks: ReadLink[] - 읽은 링크 목록
+changes: Object[] - 중간 대비 변화. 중간 피드백이 없으면 빈 배열
+changes[].point: String - 중간 피드백의 고칠 점
+changes[].result: ChangeResult - 반영됨 / 일부 반영 / 반영 안 됨
+changes[].evidence: String - 근거 1문장
+nextChallenges: Object[] - 다음 도전 1~2개
+nextChallenges[].text: String - 문장
+nextChallenges[].contestId: Long (null 가능) - 추천 대회. 대회 추천이 아니면 null
+nextChallenges[].contestName: String (null 가능) - 추천 대회 이름
+awardName: String (null 가능) - 우리 팀 수상명. 수상하지 않았거나 결과 발표 전이면 null","TEAM-001, FEEDBACK-001, FEEDBACK-002","TEAM-001 (404) - 없는 팀, 내가 속하지 않은 팀
+FEEDBACK-001 (403) - 팀원이 결과 발표 전에 요청함
+FEEDBACK-002 (404) - 최종 제출을 하지 않은 팀","- 팀원이 처음 열면 열람 기록을 저장합니다. 주최자는 제출 마감 후 검토용으로 볼 수 있습니다.
+- AI가 만드는 JSON의 키(service_summary, contest_id)와 값(not_applied)은 snake_case입니다. 응답으로 내보낼 때 규약에 맞게 바꿉니다.",MVP,S6,개발 전
+FEEDBACK-03,만족도 별점 입력,피드백,POST,/api/v1/contests/{contestId}/rating,팀원(결과 발표 후),204,[본문] score: Integer (필수) - 1~5,없음,"CONTEST-001, FEEDBACK-001, FEEDBACK-002, FEEDBACK-003","CONTEST-001 (404) - 없는 대회
+FEEDBACK-001 (403) - 아직 리포트가 공개되지 않음
+FEEDBACK-002 (404) - 최종 제출을 하지 않은 팀
+FEEDBACK-003 (409) - 이미 입력함",- 한 번 입력하면 고칠 수 없습니다.,MVP,S6,개발 전
+JUDGE-01,심사 목록,심사·수상,GET,/api/v1/contests/{contestId}/judging/teams,주최자(심사 중),200,[쿼리] sort: JudgeSort (선택) - 기본값 TEAM_NAME,"teams: Object[] - 최종 제출한 팀
+teams[].teamId: Long - 팀
+teams[].name: String - 팀 이름
+teams[].members: Object[] - 팀원
+teams[].members[].nickname: String - 닉네임
+teams[].members[].part: Part - 참가 파트
+teams[].departures: Departure[] - 진행 중 이탈한 인원
+teams[].lastSavedAt: DateTime - 최종 저장 시각
+teams[].reportStatus: FeedbackStatus - 리포트 생성 상태
+teams[].reviewedAt: DateTime (null 가능) - 리포트 검토 시각. 검토 전이면 null
+teams[].totalScore: Integer (null 가능) - 심사 점수 합계. 입력하지 않았으면 null
+excludedTeams: Object[] - 심사 대상이 아닌 팀
+excludedTeams[].teamId: Long - 팀
+excludedTeams[].name: String - 팀 이름
+excludedTeams[].reason: ExcludeReason - 최종 미제출 / 팀 포기","CONTEST-001, JUDGE-001","CONTEST-001 (404) - 없는 대회, 남의 대회
+JUDGE-001 (409) - 제출 마감 전","- 심사 중에 쓰고, 결과 발표 후에는 조회만 할 수 있습니다.",MVP,S1,개발 전
+JUDGE-02,심사 화면 (제출물·이탈 기록),심사·수상,GET,/api/v1/contests/{contestId}/judging/teams/{teamId},주최자,200,없음,"teamId: Long - 팀
+name: String - 팀 이름
+outputType: OutputType - 결과물 형태
+summary: String - 한 줄 소개
+serviceLink: String (null 가능) - 서비스 링크. 결과물 형태가 NONE이면 null
+serviceLinkStatus: LinkCheckStatus (null 가능) - 접속 확인 결과
+usageGuide: String (null 가능) - 사용 안내
+partLinks: Object[] (null 가능) - 파트별 산출물 링크. 결과물 형태가 NONE인 대회만, 그 외 null
+partLinks[].part: Part - 파트
+partLinks[].name: String (null 가능) - 링크 이름
+partLinks[].url: String - 주소
+departures: Departure[] - 진행 중 이탈한 인원
+criteria: Criterion[] - 평가 기준
+criteria[].score: Integer (null 가능) - 저장한 심사 점수
+memo: String (null 가능) - 저장한 심사 메모
+totalScore: Integer (null 가능) - 심사 점수 합계","CONTEST-001, TEAM-001, JUDGE-001, JUDGE-002","CONTEST-001 (404) - 없는 대회, 남의 대회
+TEAM-001 (404) - 이 대회에 없는 팀
+JUDGE-001 (409) - 제출 마감 전
+JUDGE-002 (409) - 최종 제출하지 않은 팀",- 저장한 점수와 메모를 다시 불러올 API가 설계에 없어 이 응답에 넣었습니다.,MVP,S1,개발 전
+JUDGE-03,심사 점수·메모 저장,심사·수상,PUT,/api/v1/contests/{contestId}/judging/teams/{teamId}/score,주최자,200,"[본문] scores: Object[] (필수) - 입력한 기준만 보내도 됨
+[본문] scores[].criterionId: Long (필수) - 평가 기준
+[본문] scores[].score: Integer (필수) - 0 ~ 그 기준의 배점
+[본문] memo: String (선택) - 최대 500자","totalScore: Integer - 서버가 계산한 합계 (최대 100)
+updatedAt: DateTime - 저장 시각","CONTEST-001, TEAM-001, JUDGE-001, JUDGE-002","CONTEST-001 (404) - 없는 대회, 남의 대회
+TEAM-001 (404) - 이 대회에 없는 팀
+JUDGE-001 (409) - 심사 중이 아님
+JUDGE-002 (409) - 최종 제출하지 않은 팀","- 결과 발표 전까지 고칠 수 있습니다.
+- 보낸 내용으로 전체를 바꿉니다. 참가자에게는 공개하지 않습니다.",MVP,S1,개발 전
+JUDGE-04,최종 리포트 검토 완료 표시,심사·수상,POST,/api/v1/contests/{contestId}/judging/teams/{teamId}/report-review,주최자,200,없음,reviewedAt: DateTime - 검토 시각,"CONTEST-001, TEAM-001, JUDGE-001, JUDGE-003","CONTEST-001 (404) - 없는 대회, 남의 대회
+TEAM-001 (404) - 이 대회에 없는 팀
+JUDGE-001 (409) - 심사 중이 아님
+JUDGE-003 (409) - 리포트 생성이 끝나지 않음",- 리포트 내용은 고치거나 다시 만들 수 없습니다. 내용은 FEEDBACK-02로 봅니다.,MVP,S1,개발 전
+JUDGE-05,수상 항목·팀 조회,심사·수상,GET,/api/v1/contests/{contestId}/awards,주최자,200,없음,"응답 본문은 AwardInfo입니다.
+resultType: AwardResultType (null 가능) - 아직 정하지 않았으면 null
+confirmed: Boolean - 확정했는지
+confirmedAt: DateTime (null 가능) - 확정 시각
+awards: Object[] - 수상 항목 (표시 순서)
+awards[].awardCategoryId: Long - 수상 항목
+awards[].name: String - 수상명
+awards[].sortOrder: Integer - 순서
+awards[].teams: Object[] - 수상 팀
+awards[].teams[].teamId: Long - 팀
+awards[].teams[].name: String - 팀 이름","CONTEST-001, JUDGE-001","CONTEST-001 (404) - 없는 대회, 남의 대회
+JUDGE-001 (409) - 제출 마감 전",,MVP,S1,개발 전
+JUDGE-06,수상 임시 저장,심사·수상,PUT,/api/v1/contests/{contestId}/awards,주최자,200,"[본문] noAward: Boolean (필수) - 수상 없음으로 할지
+[본문] awards: Object[] (선택) - 최대 5개. 배열 순서가 표시 순서. noAward가 true면 보내지 않음
+[본문] awards[].name: String (필수) - 수상명 1~20자. 대회 안에서 중복 불가
+[본문] awards[].teamIds: Long[] (필수) - 수상 팀 1~5개","응답 본문은 AwardInfo입니다.
+resultType: AwardResultType (null 가능) - 아직 정하지 않았으면 null
+confirmed: Boolean - 확정했는지
+confirmedAt: DateTime (null 가능) - 확정 시각
+awards: Object[] - 수상 항목 (표시 순서)
+awards[].awardCategoryId: Long - 수상 항목
+awards[].name: String - 수상명
+awards[].sortOrder: Integer - 순서
+awards[].teams: Object[] - 수상 팀
+awards[].teams[].teamId: Long - 팀
+awards[].teams[].name: String - 팀 이름","CONTEST-001, JUDGE-001, JUDGE-007, JUDGE-004, JUDGE-005, JUDGE-006","CONTEST-001 (404) - 없는 대회, 남의 대회
+JUDGE-001 (409) - 제출 마감 전
+JUDGE-007 (409) - 결과 발표 일시 이후
+JUDGE-004 (400) - 수상명이 겹침
+JUDGE-005 (400) - 최종 제출하지 않았거나 포기한 팀
+JUDGE-006 (400) - 한 팀을 두 항목에 넣음",- 수상 항목과 팀 수를 정하는 방식이 Figma와 다릅니다(Q4).,MVP,S1,개발 전
+JUDGE-07,수상 확정,심사·수상,POST,/api/v1/contests/{contestId}/awards/confirm,주최자,200,없음,"응답 본문은 AwardInfo입니다.
+resultType: AwardResultType (null 가능) - 아직 정하지 않았으면 null
+confirmed: Boolean - 확정했는지
+confirmedAt: DateTime (null 가능) - 확정 시각
+awards: Object[] - 수상 항목 (표시 순서)
+awards[].awardCategoryId: Long - 수상 항목
+awards[].name: String - 수상명
+awards[].sortOrder: Integer - 순서
+awards[].teams: Object[] - 수상 팀
+awards[].teams[].teamId: Long - 팀
+awards[].teams[].name: String - 팀 이름","CONTEST-001, JUDGE-001, JUDGE-007, JUDGE-008","CONTEST-001 (404) - 없는 대회, 남의 대회
+JUDGE-001 (409) - 제출 마감 전
+JUDGE-007 (409) - 결과 발표 일시 이후
+JUDGE-008 (400) - 저장한 수상 항목이 없고 수상 없음도 고르지 않음",- 발표 일시 전까지 확정한 내용을 고칠 수 있습니다. 발표 시각과 겹치면 서버가 요청을 받은 시각으로 판정합니다.,MVP,S1,개발 전

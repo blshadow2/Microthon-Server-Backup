@@ -1,0 +1,181 @@
+항목,형식,필드,타입,null 가능,설명,분류
+UserRecord.participationCount,UserRecord,participationCount,Integer,아니오,참가 횟수,공통
+UserRecord.completedCount,UserRecord,completedCount,Integer,아니오,완주 횟수,공통
+Departure.part,Departure,part,Part,아니오,이탈한 파트,공통
+Departure.count,Departure,count,Integer,아니오,그 파트에서 이탈한 인원,공통
+FieldMessage.field,FieldMessage,field,String,아니오,항목 경로. 예: criteria[0].name,공통
+FieldMessage.reason,FieldMessage,reason,String,아니오,화면에 보여 줄 문장,공통
+Profile.nickname,Profile,nickname,String,예,닉네임,사용자
+Profile.experienceLevel,Profile,experienceLevel,Integer,예,1 처음이에요 / 2 조금 해봤어요 / 3 익숙해요,사용자
+Profile.interestPart,Profile,interestPart,Part,예,관심 파트,사용자
+Profile.bio,Profile,bio,String,예,한 줄 소개,사용자
+HostProfile.hostType,HostProfile,hostType,HostType,아니오,개인 / 단체,사용자
+HostProfile.orgName,HostProfile,orgName,String,예,단체명. 개인이면 null (닉네임으로 표시),사용자
+HostProfile.intro,HostProfile,intro,String,아니오,한 줄 소개,사용자
+HostProfile.link,HostProfile,link,String,예,외부 링크. 입력하지 않으면 null,사용자
+HostMetrics.hostedContestCount,HostMetrics,hostedContestCount,Integer,아니오,게시한 대회 수 (준비 중 제외),사용자
+HostMetrics.totalParticipantCount,HostMetrics,totalParticipantCount,Integer,아니오,누적 참가자 수 (취소된 대회 제외),사용자
+HostMetrics.resultAnnounceRate,HostMetrics,resultAnnounceRate,Integer,예,결과 발표 완료율(%). 결과 발표 일시가 지난 대회가 없으면 null,사용자
+HostMetrics.averageRating,HostMetrics,averageRating,BigDecimal,예,"리포트 평균 별점, 소수 첫째 자리. 응답 5개 미만이면 null",사용자
+Restriction.endsAt,Restriction,endsAt,DateTime,아니오,제한이 끝나는 일시,사용자
+Restriction.causeContestId,Restriction,causeContestId,Long,아니오,원인이 된 대회,사용자
+Restriction.causeContestName,Restriction,causeContestName,String,아니오,원인이 된 대회 이름,사용자
+ContestCard.contestId,ContestCard,contestId,Long,아니오,대회,대회
+ContestCard.name,ContestCard,name,String,아니오,대회 이름,대회
+ContestCard.topic,ContestCard,topic,String,아니오,대회 주제 한 줄,대회
+ContestCard.topicCategory,ContestCard,topicCategory,TopicCategory,아니오,주제 분야,대회
+ContestCard.division,ContestCard,division,Division,아니오,부문,대회
+ContestCard.outputType,ContestCard,outputType,OutputType,아니오,결과물 형태,대회
+ContestCard.status,ContestCard,status,ContestStatus,아니오,대회 상태,대회
+ContestCard.hostNickname,ContestCard,hostNickname,String,아니오,주최자 닉네임,대회
+ContestCard.parts,ContestCard,parts,Part[],아니오,참가 파트,대회
+ContestCard.teamMinSize,ContestCard,teamMinSize,Integer,아니오,팀 최소 인원,대회
+ContestCard.teamMaxSize,ContestCard,teamMaxSize,Integer,아니오,팀 최대 인원,대회
+ContestCard.recruitStartAt,ContestCard,recruitStartAt,DateTime,아니오,모집 시작,대회
+ContestCard.recruitEndAt,ContestCard,recruitEndAt,DateTime,아니오,모집 마감 (= 대회 시작),대회
+ContestCard.midCheckCount,ContestCard,midCheckCount,Integer,아니오,중간 점검 횟수 (0~2),대회
+ContestCard.midCheck1EndAt,ContestCard,midCheck1EndAt,DateTime,예,중간 점검 1 마감,대회
+ContestCard.midCheck2EndAt,ContestCard,midCheck2EndAt,DateTime,예,중간 점검 2 마감,대회
+ContestCard.submitEndAt,ContestCard,submitEndAt,DateTime,아니오,제출 마감,대회
+ContestCard.resultAnnounceAt,ContestCard,resultAnnounceAt,DateTime,아니오,결과 발표,대회
+ContestCard.applicantCount,ContestCard,applicantCount,Integer,아니오,신청 인원 (매칭 대기 포함),대회
+ContestCard.maxParticipants,ContestCard,maxParticipants,Integer,아니오,최대 참가 인원,대회
+ContestCard.full,ContestCard,full,Boolean,아니오,정원 마감 여부,대회
+ContestCard.applied,ContestCard,applied,Boolean,예,내가 신청했는지. 비로그인이면 null,대회
+ContestCard.hosted,ContestCard,hosted,Boolean,예,내가 연 대회인지. 비로그인이면 null,대회
+ContestCard.bookmarked,ContestCard,bookmarked,Boolean,예,내가 찜했는지. 비로그인이면 null,대회
+PartRecruit.part,PartRecruit,part,Part,아니오,파트,대회
+PartRecruit.recruitCount,PartRecruit,recruitCount,Integer,예,"모집 인원. 주최자가 정하지 않았으면 null (참고용, 넘어도 신청 가능)",대회
+PartRecruit.applicantCount,PartRecruit,applicantCount,Integer,아니오,신청 인원,대회
+Criterion.criterionId,Criterion,criterionId,Long,아니오,평가 기준,대회
+Criterion.name,Criterion,name,String,아니오,이름,대회
+Criterion.description,Criterion,description,String,아니오,설명,대회
+Criterion.maxScore,Criterion,maxScore,Integer,아니오,배점. 대회 합계 100,대회
+Criterion.sortOrder,Criterion,sortOrder,Integer,아니오,순서,대회
+ContestDetail.intro,ContestDetail,intro,String,예,대회 소개,대회
+ContestDetail.submissionNotice,ContestDetail,submissionNotice,String,예,제출 시 유의사항 (MVP 후순위),대회
+ContestDetail.visibility,ContestDetail,visibility,Visibility,아니오,공개 범위,대회
+ContestDetail.lastEditedAt,ContestDetail,lastEditedAt,DateTime,예,게시 후 마지막 수정 시각. 수정한 적 없으면 null,대회
+ContestDetail.cancelReason,ContestDetail,cancelReason,String,예,취소 사유. 취소된 대회만,대회
+ContestDetail.canceledAt,ContestDetail,canceledAt,DateTime,예,취소 시각. 취소된 대회만,대회
+ContestDetail.host,ContestDetail,host,Object,아니오,주최자,대회
+ContestDetail.host.hostProfile,ContestDetail,host.hostProfile,HostProfile,예,주최자가 쓴 정보,대회
+ContestDetail.host.metrics,ContestDetail,host.metrics,HostMetrics,아니오,자동 지표,대회
+ContestDetail.partRecruits,ContestDetail,partRecruits,PartRecruit[],아니오,파트별 모집 현황,대회
+ContestDetail.criteria,ContestDetail,criteria,Criterion[],아니오,평가 기준 (주최자가 정한 순서),대회
+ContestDetail.latestNotice,ContestDetail,latestNotice,Notice,예,가장 최근 공지. 없으면 null (MVP 후순위),대회
+ContestDetail.result,ContestDetail,result,Object,예,결과. 종료된 대회만,대회
+ContestDetail.result.resultType,ContestDetail,result.resultType,AwardResultType,아니오,수상 / 수상 없음 / 주최자 미확정,대회
+ContestDetail.result.awards,ContestDetail,result.awards,Object[],아니오,수상 목록 (주최자가 정한 순서),대회
+ContestDetail.result.awards[].name,ContestDetail,result.awards[].name,String,아니오,수상명,대회
+ContestDetail.result.awards[].teams,ContestDetail,result.awards[].teams,Object[],아니오,수상 팀,대회
+ContestDetail.result.awards[].teams[].teamId,ContestDetail,result.awards[].teams[].teamId,Long,아니오,팀,대회
+ContestDetail.result.awards[].teams[].name,ContestDetail,result.awards[].teams[].name,String,아니오,팀 이름,대회
+ContestDetail.viewer,ContestDetail,viewer,Object,예,신청 박스 판정 값. 비로그인이면 null,대회
+ContestDetail.viewer.applicationStatus,ContestDetail,viewer.applicationStatus,ApplicationStatus,예,내 신청 상태. 신청한 적 없으면 null,대회
+ContestDetail.viewer.teamId,ContestDetail,viewer.teamId,Long,예,내 팀,대회
+ContestDetail.viewer.submissions,ContestDetail,viewer.submissions,Object[],아니오,회차별 우리 팀 제출 상태,대회
+ContestDetail.viewer.submissions[].round,ContestDetail,viewer.submissions[].round,Round,아니오,회차,대회
+ContestDetail.viewer.submissions[].status,ContestDetail,viewer.submissions[].status,SubmissionStatus,아니오,제출 상태,대회
+ContestDetail.viewer.finalSubmittedAt,ContestDetail,viewer.finalSubmittedAt,DateTime,예,최종 제출 시각,대회
+ContestDetail.viewer.inviteCodePassed,ContestDetail,viewer.inviteCodePassed,Boolean,아니오,초대 코드를 통과했는지,대회
+ContestDetail.viewer.divisionEligible,ContestDetail,viewer.divisionEligible,Boolean,아니오,초보자 부문에 신청할 수 있는지,대회
+ContestDetail.viewer.profileCompleted,ContestDetail,viewer.profileCompleted,Boolean,아니오,프로필 설정 완료 여부,대회
+ContestDetail.viewer.applyRestrictedUntil,ContestDetail,viewer.applyRestrictedUntil,DateTime,예,신청 제한이 끝나는 일시. 제한이 없으면 null,대회
+ContestDetail.viewer.reapplyBlocked,ContestDetail,viewer.reapplyBlocked,Boolean,아니오,재신청 불가 여부,대회
+Notice.noticeId,Notice,noticeId,Long,아니오,공지,대회
+Notice.content,Notice,content,String,아니오,내용,대회
+Notice.createdAt,Notice,createdAt,DateTime,아니오,작성 시각,대회
+ContestForm.name,ContestForm,name,String,아니오,게시 필수. 1~50자,대회
+ContestForm.topic,ContestForm,topic,String,아니오,게시 필수. 1~50자,대회
+ContestForm.topicCategory,ContestForm,topicCategory,TopicCategory,아니오,게시 필수,대회
+ContestForm.outputType,ContestForm,outputType,OutputType,아니오,게시 필수,대회
+ContestForm.intro,ContestForm,intro,String,아니오,"최대 1,000자, 줄바꿈 포함",대회
+ContestForm.submissionNotice,ContestForm,submissionNotice,String,아니오,최대 500자 (MVP 후순위),대회
+ContestForm.startOnPublish,ContestForm,startOnPublish,Boolean,아니오,게시하면 바로 모집 시작. 기본값 false,대회
+ContestForm.recruitStartAt,ContestForm,recruitStartAt,DateTime,아니오,게시 필수 (startOnPublish가 true면 보내지 않음). 10분 단위,대회
+ContestForm.recruitEndAt,ContestForm,recruitEndAt,DateTime,아니오,"게시 필수. 10분 단위, 모집 시작 + 24시간 이후",대회
+ContestForm.midCheckCount,ContestForm,midCheckCount,Integer,아니오,0~2. 기본값 0,대회
+ContestForm.midCheck1EndAt,ContestForm,midCheck1EndAt,DateTime,아니오,횟수가 1 이상이면 게시 필수. 10분 단위,대회
+ContestForm.midCheck2EndAt,ContestForm,midCheck2EndAt,DateTime,아니오,횟수가 2이면 게시 필수. 10분 단위,대회
+ContestForm.submitEndAt,ContestForm,submitEndAt,DateTime,아니오,게시 필수. 10분 단위,대회
+ContestForm.resultAnnounceAt,ContestForm,resultAnnounceAt,DateTime,아니오,"게시 필수. 10분 단위, 제출 마감 + 24시간 이후",대회
+ContestForm.division,ContestForm,division,Division,아니오,게시 필수,대회
+ContestForm.parts,ContestForm,parts,Object[],아니오,게시 필수. 모집 파트 1개 이상,대회
+ContestForm.parts[].part,ContestForm,parts[].part,Part,아니오,파트. 중복 불가,대회
+ContestForm.parts[].recruitCount,ContestForm,parts[].recruitCount,Integer,아니오,"파트별 모집 인원, 1명 이상. 합계는 최대 참가 인원 이하",대회
+ContestForm.maxParticipants,ContestForm,maxParticipants,Integer,아니오,게시 필수. 2~20명,대회
+ContestForm.teamMaxSize,ContestForm,teamMaxSize,Integer,아니오,게시 필수. 2~5명,대회
+ContestForm.teamMinSize,ContestForm,teamMinSize,Integer,아니오,1명 ~ 팀 최대 인원. 기본값 2,대회
+ContestForm.criteria,ContestForm,criteria,Object[],아니오,"게시 필수. 3~7개, 배열 순서가 표시 순서",대회
+ContestForm.criteria[].name,ContestForm,criteria[].name,String,아니오,1~20자. 대회 안에서 중복 불가,대회
+ContestForm.criteria[].description,ContestForm,criteria[].description,String,아니오,1~200자,대회
+ContestForm.criteria[].maxScore,ContestForm,criteria[].maxScore,Integer,아니오,1~100. 합계 100,대회
+ContestForm.visibility,ContestForm,visibility,Visibility,아니오,게시 필수,대회
+ApplicationInfo.applicationId,ApplicationInfo,applicationId,Long,아니오,신청,참가 신청
+ApplicationInfo.contestId,ApplicationInfo,contestId,Long,아니오,대회,참가 신청
+ApplicationInfo.applyType,ApplicationInfo,applyType,ApplyType,아니오,혼자 / 팀,참가 신청
+ApplicationInfo.status,ApplicationInfo,status,ApplicationStatus,아니오,신청 상태,참가 신청
+ApplicationInfo.part,ApplicationInfo,part,Part,아니오,내 참가 파트,참가 신청
+ApplicationInfo.appliedAt,ApplicationInfo,appliedAt,DateTime,아니오,신청 시각,참가 신청
+TeamDetail.teamId,TeamDetail,teamId,Long,아니오,팀,팀
+TeamDetail.contestId,TeamDetail,contestId,Long,아니오,대회,팀
+TeamDetail.name,TeamDetail,name,String,아니오,팀 이름,팀
+TeamDetail.status,TeamDetail,status,TeamStatus,아니오,팀 상태,팀
+TeamDetail.leaderId,TeamDetail,leaderId,Long,아니오,팀장의 사용자 ID,팀
+TeamDetail.contactLink,TeamDetail,contactLink,String,예,연락 링크 (팀원만 조회),팀
+TeamDetail.members,TeamDetail,members,Object[],아니오,팀원,팀
+TeamDetail.members[].userId,TeamDetail,members[].userId,Long,아니오,사용자,팀
+TeamDetail.members[].nickname,TeamDetail,members[].nickname,String,아니오,닉네임,팀
+TeamDetail.members[].part,TeamDetail,members[].part,Part,아니오,참가 파트,팀
+TeamDetail.members[].bio,TeamDetail,members[].bio,String,예,한 줄 소개,팀
+TeamDetail.members[].joinType,TeamDetail,members[].joinType,JoinType,아니오,합류 방식,팀
+TeamDetail.members[].joinedAt,TeamDetail,members[].joinedAt,DateTime,아니오,합류 시각,팀
+TeamDetail.members[].record,TeamDetail,members[].record,UserRecord,아니오,참가·완주 횟수,팀
+SentInvitation.invitationId,SentInvitation,invitationId,Long,아니오,초대,팀
+SentInvitation.inviteeId,SentInvitation,inviteeId,Long,아니오,받는 사람,팀
+SentInvitation.nickname,SentInvitation,nickname,String,아니오,받는 사람 닉네임,팀
+SentInvitation.status,SentInvitation,status,InvitationStatus,아니오,초대 상태,팀
+SentInvitation.sentAt,SentInvitation,sentAt,DateTime,아니오,보낸 시각,팀
+MatchingSlotInfo.part,MatchingSlotInfo,part,Part,아니오,파트,팀
+MatchingSlotInfo.count,MatchingSlotInfo,count,Integer,아니오,인원,팀
+MatchingSlotInfo.sortOrder,MatchingSlotInfo,sortOrder,Integer,아니오,채우는 순서,팀
+MatchingSlotInfo.filledCount,MatchingSlotInfo,filledCount,Integer,아니오,매칭으로 채운 인원,팀
+SubmissionDetail.round,SubmissionDetail,round,Round,아니오,회차,제출
+SubmissionDetail.status,SubmissionDetail,status,SubmissionStatus,아니오,제출 상태,제출
+SubmissionDetail.roundEndAt,SubmissionDetail,roundEndAt,DateTime,아니오,회차 마감 시각,제출
+SubmissionDetail.locked,SubmissionDetail,locked,Boolean,아니오,마감되어 저장할 수 없는지,제출
+SubmissionDetail.serviceLink,SubmissionDetail,serviceLink,String,예,서비스 링크. 최종만,제출
+SubmissionDetail.serviceLinkStatus,SubmissionDetail,serviceLinkStatus,LinkCheckStatus,예,서비스 링크 접속 확인 결과,제출
+SubmissionDetail.serviceLinkCheckedAt,SubmissionDetail,serviceLinkCheckedAt,DateTime,예,접속 확인 시각,제출
+SubmissionDetail.usageGuide,SubmissionDetail,usageGuide,String,예,사용 안내. 최종만,제출
+SubmissionDetail.summary,SubmissionDetail,summary,String,예,한 줄 소개. 최종만,제출
+SubmissionDetail.partLinks,SubmissionDetail,partLinks,Object[],아니오,파트별 산출물 링크,제출
+SubmissionDetail.partLinks[].submissionLinkId,SubmissionDetail,partLinks[].submissionLinkId,Long,아니오,링크,제출
+SubmissionDetail.partLinks[].part,SubmissionDetail,partLinks[].part,Part,아니오,파트,제출
+SubmissionDetail.partLinks[].name,SubmissionDetail,partLinks[].name,String,예,링크 이름. 없으면 주소를 그대로 표시,제출
+SubmissionDetail.partLinks[].url,SubmissionDetail,partLinks[].url,String,아니오,주소,제출
+SubmissionDetail.partLinks[].linkType,SubmissionDetail,partLinks[].linkType,LinkType,아니오,서버가 주소로 판별한 종류,제출
+SubmissionDetail.partLinks[].aiReadable,SubmissionDetail,partLinks[].aiReadable,Boolean,예,AI가 읽을 수 있는지. 확인하지 못했으면 null,제출
+SubmissionDetail.partLinks[].checkedAt,SubmissionDetail,partLinks[].checkedAt,DateTime,예,확인 시각,제출
+SubmissionDetail.partLinks[].sortOrder,SubmissionDetail,partLinks[].sortOrder,Integer,아니오,순서,제출
+SubmissionDetail.firstSubmittedAt,SubmissionDetail,firstSubmittedAt,DateTime,예,처음 제출한 시각,제출
+SubmissionDetail.lastSavedAt,SubmissionDetail,lastSavedAt,DateTime,예,마지막 저장 시각,제출
+SubmissionDetail.lastSavedByNickname,SubmissionDetail,lastSavedByNickname,String,예,마지막에 저장한 사람,제출
+SubmissionDetail.version,SubmissionDetail,version,Integer,아니오,버전 번호. 저장한 적 없으면 0,제출
+ReadLink.submissionLinkId,ReadLink,submissionLinkId,Long,아니오,링크,피드백
+ReadLink.name,ReadLink,name,String,예,링크 이름,피드백
+ReadLink.url,ReadLink,url,String,아니오,주소,피드백
+ReadLink.readStatus,ReadLink,readStatus,ReadStatus,아니오,읽기 결과,피드백
+Improvement.point,Improvement,point,String,아니오,고칠 점,피드백
+Improvement.how,Improvement,how,String,아니오,구체적인 방법 1~2문장,피드백
+AwardInfo.resultType,AwardInfo,resultType,AwardResultType,예,아직 정하지 않았으면 null,심사·수상
+AwardInfo.confirmed,AwardInfo,confirmed,Boolean,아니오,확정했는지,심사·수상
+AwardInfo.confirmedAt,AwardInfo,confirmedAt,DateTime,예,확정 시각,심사·수상
+AwardInfo.awards,AwardInfo,awards,Object[],아니오,수상 항목 (표시 순서),심사·수상
+AwardInfo.awards[].awardCategoryId,AwardInfo,awards[].awardCategoryId,Long,아니오,수상 항목,심사·수상
+AwardInfo.awards[].name,AwardInfo,awards[].name,String,아니오,수상명,심사·수상
+AwardInfo.awards[].sortOrder,AwardInfo,awards[].sortOrder,Integer,아니오,순서,심사·수상
+AwardInfo.awards[].teams,AwardInfo,awards[].teams,Object[],아니오,수상 팀,심사·수상
+AwardInfo.awards[].teams[].teamId,AwardInfo,awards[].teams[].teamId,Long,아니오,팀,심사·수상
+AwardInfo.awards[].teams[].name,AwardInfo,awards[].teams[].name,String,아니오,팀 이름,심사·수상
